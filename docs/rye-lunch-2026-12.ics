@@ -1,0 +1,143 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Lunchfeed//Rye Elementary Lunch//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Rye Elementary Lunch
+BEGIN:VEVENT
+UID:2026-12-01@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261201
+DTEND;VALUE=DATE:20261202
+SUMMARY:Double Beef Taco
+DESCRIPTION:Sides: Lettuce/Tomato\, Shredded Cheddar\, Salsa/Sour Cream/G
+ uacamole\, Clementine Oranges
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-02@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261202
+DTEND;VALUE=DATE:20261203
+SUMMARY:Grilled Cheese
+DESCRIPTION:Sides: Chicken Noodle Soup\, Cherry Tomato Cup\, Fresh Grapes
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-03@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261203
+DTEND;VALUE=DATE:20261204
+SUMMARY:French Toast Sticks
+DESCRIPTION:Sides: Hard Boiled Egg\, Hash Brown\, Banana
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-04@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261205
+SUMMARY:Cafeteria Pizza Day
+DESCRIPTION:Sides: Caesar Salad\, Sliced Packaged Apples
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-07@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261207
+DTEND;VALUE=DATE:20261208
+SUMMARY:Chicken Tenders
+DESCRIPTION:Sides: Roasted Butternut Squash\, Kiwi Slices
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-08@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261208
+DTEND;VALUE=DATE:20261209
+SUMMARY:Barilla Pasta with Marinara/Pink Sauce
+DESCRIPTION:Sides: Garlic Breadstick\, Sautéed Spinach\, Pineapple Chunk
+ s
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-09@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261209
+DTEND;VALUE=DATE:20261210
+SUMMARY:Greek Yogurt or Acai Bar
+DESCRIPTION:Sides: Strawberry/Banana\, Blueberries\, Nut Free Granola\, C
+ hia Seed\nAlternate: Mini Bagel Butter/Cream Cheese
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-10@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261210
+DTEND;VALUE=DATE:20261211
+SUMMARY:Cheese Quesadilla
+DESCRIPTION:Sides: Seasoned Black Beans\, Brown Rice\, Pico de Gallo\, So
+ ur Cream/Guacamole\, Honey Crisp Apple
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-11@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261211
+DTEND;VALUE=DATE:20261212
+SUMMARY:Cafeteria Pizza Day
+DESCRIPTION:Sides: Greek Salad\, Apple Sauce
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-14@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261214
+DTEND;VALUE=DATE:20261215
+SUMMARY:Chicken Patty Deluxe On Brioche Roll with Chipotle Mayo
+DESCRIPTION:Sides: Baked French Fries\, Green Leaf Lettuce/Tomato\, Fresh
+  Apple
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-15@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261215
+DTEND;VALUE=DATE:20261216
+SUMMARY:Macaroni & Cheese
+DESCRIPTION:Sides: Steamed Peas\, Fresh Grapes\nAlternate: Plain Pasta Av
+ ailable
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-16@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261216
+DTEND;VALUE=DATE:20261217
+SUMMARY:Ramen Bowl with Yakisoba Noodles and Grilled Chicken
+DESCRIPTION:Sides: Shelled Edamame\, Steamed Napa Cabbage\, Fortune Cooki
+ e\, Fresh Pear\nAlternate: Sushi at Osborn
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-17@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261217
+DTEND;VALUE=DATE:20261218
+SUMMARY:Waffle or Blueberry Pancakes
+DESCRIPTION:Sides: Egg Patty\, Tater Tots\, Apple Sauce
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-18@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261218
+DTEND;VALUE=DATE:20261219
+SUMMARY:Piazza Pizza Day
+DESCRIPTION:Sides: Garden Salad\, Sliced Packaged Apples
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-21@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261221
+DTEND;VALUE=DATE:20261222
+SUMMARY:Boneless Wings with BBQ Sauce
+DESCRIPTION:Sides: Smiley Fries\, Steamed Corn\, Gala Apple
+END:VEVENT
+BEGIN:VEVENT
+UID:2026-12-22@lunchfeed.ryeschools
+DTSTAMP:20261201T005624Z
+DTSTART;VALUE=DATE:20261222
+DTEND;VALUE=DATE:20261223
+SUMMARY:Penne Chicken Rose with Pink Sauce or Butter
+DESCRIPTION:Sides: Garlic Bread\, Roasted Broccoli\, Cantaloupe Chunks\nA
+ lternate: Plain Pasta Available
+END:VEVENT
+END:VCALENDAR

@@ -1,62 +1,53 @@
 {
   "school": "Osborn",
-  "generated_at": "2026-10-31T02:26:49.493Z",
+  "generated_at": "2026-12-01T00:56:24.064Z",
   "months": [
     {
-      "month": "2026-11",
+      "month": "2026-12",
       "school": "Osborn",
       "source": {
         "page_url": "https://www.ryeschools.org/departments/food-service",
-        "asset_url": "https://resources.finalsite.net/images/f_auto,q_auto/v1793367409/ryeschoolsorg/qg4xopgjbl1iildfys6a/ElementaryNovemberMenufinal10-30.pdf",
+        "asset_url": "https://resources.finalsite.net/images/f_auto,q_auto/v1795539613/ryeschoolsorg/tezckpn8zwivax6ntent/DecElemenaryMenuupdated11-24.pdf",
         "asset_type": "image",
         "asset_mime_type": "image/webp",
         "extraction": "image-ocr",
-        "requested_model": "dots-studio/dots-3-note-preview:free",
-        "model": "dots-studio/dots-3-note-preview:free",
-        "generated_at": "2026-10-31T02:26:49.493Z"
+        "requested_model": "nvidia/nemotron-3.5-lightning:free",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "generated_at": "2026-12-01T00:56:24.064Z"
       },
       "days": {
-        "2026-11-02": {
-          "title": "Sweet & Sour Chicken",
-          "sides": [
-            "Steamed Broccoli",
-            "Jasmine Rice",
-            "Fortune Cookie/Oranges"
-          ],
-          "alt": "Plain available",
-          "notes": []
-        },
-        "2026-11-03": {
+        "2026-12-01": {
           "title": "Double Beef Taco",
           "sides": [
-            "Fiesta Corn Salad",
+            "Lettuce/Tomato",
             "Shredded Cheddar",
-            "Salsa/Guac/Sour Cream",
-            "Fresh Pear"
-          ],
-          "alt": "Soft/Hard Shell",
-          "notes": []
-        },
-        "2026-11-04": {
-          "title": "Macaroni & Cheese",
-          "sides": [
-            "Steamed Peas",
-            "Fresh Strawberries"
-          ],
-          "alt": "Plain Pasta Available",
-          "notes": []
-        },
-        "2026-11-05": {
-          "title": "French Toast Sticks",
-          "sides": [
-            "Hash Brown",
-            "Sausage Links",
-            "Fresh Banana"
+            "Salsa/Sour Cream/Guacamole",
+            "Clementine Oranges"
           ],
           "alt": "",
           "notes": []
         },
-        "2026-11-06": {
+        "2026-12-02": {
+          "title": "Grilled Cheese",
+          "sides": [
+            "Chicken Noodle Soup",
+            "Cherry Tomato Cup",
+            "Fresh Grapes"
+          ],
+          "alt": "",
+          "notes": []
+        },
+        "2026-12-03": {
+          "title": "French Toast Sticks",
+          "sides": [
+            "Hard Boiled Egg",
+            "Hash Brown",
+            "Banana"
+          ],
+          "alt": "",
+          "notes": []
+        },
+        "2026-12-04": {
           "title": "Cafeteria Pizza Day",
           "sides": [
             "Caesar Salad",
@@ -65,39 +56,99 @@
           "alt": "",
           "notes": []
         },
-        "2026-11-09": {
-          "title": "BBQ McRib on Club Roll",
+        "2026-12-07": {
+          "title": "Chicken Tenders",
           "sides": [
-            "Tater Tots",
-            "Sautéed Zucchini",
-            "Melon Slice"
+            "Roasted Butternut Squash",
+            "Kiwi Slices"
           ],
           "alt": "",
           "notes": []
         },
-        "2026-11-10": {
-          "title": "Grilled Cheese",
+        "2026-12-08": {
+          "title": "Barilla Pasta with Marinara/Pink Sauce",
           "sides": [
-            "Chicken Noodle Soup",
-            "Cherry Tomato Cup",
-            "Apple Sauce Cup"
+            "Garlic Breadstick",
+            "Sautéed Spinach",
+            "Pineapple Chunks"
           ],
           "alt": "",
           "notes": []
         },
-        "2026-11-12": {
-          "title": "Beef Nachos",
+        "2026-12-09": {
+          "title": "Greek Yogurt or Acai Bar",
           "sides": [
-            "Tostitos Scoops Bag",
-            "Shredded Cheese",
+            "Strawberry/Banana",
+            "Blueberries",
+            "Nut Free Granola",
+            "Chia Seed"
+          ],
+          "alt": "Mini Bagel Butter/Cream Cheese",
+          "notes": []
+        },
+        "2026-12-10": {
+          "title": "Cheese Quesadilla",
+          "sides": [
             "Seasoned Black Beans",
-            "Salsa/Sour Cream/Guac"
+            "Brown Rice",
+            "Pico de Gallo",
+            "Sour Cream/Guacamole",
+            "Honey Crisp Apple"
           ],
           "alt": "",
           "notes": []
         },
-        "2026-11-13": {
+        "2026-12-11": {
           "title": "Cafeteria Pizza Day",
+          "sides": [
+            "Greek Salad",
+            "Apple Sauce"
+          ],
+          "alt": "",
+          "notes": []
+        },
+        "2026-12-14": {
+          "title": "Chicken Patty Deluxe On Brioche Roll with Chipotle Mayo",
+          "sides": [
+            "Baked French Fries",
+            "Green Leaf Lettuce/Tomato",
+            "Fresh Apple"
+          ],
+          "alt": "",
+          "notes": []
+        },
+        "2026-12-15": {
+          "title": "Macaroni & Cheese",
+          "sides": [
+            "Steamed Peas",
+            "Fresh Grapes"
+          ],
+          "alt": "Plain Pasta Available",
+          "notes": []
+        },
+        "2026-12-16": {
+          "title": "Ramen Bowl with Yakisoba Noodles and Grilled Chicken",
+          "sides": [
+            "Shelled Edamame",
+            "Steamed Napa Cabbage",
+            "Fortune Cookie",
+            "Fresh Pear"
+          ],
+          "alt": "Sushi at Osborn",
+          "notes": []
+        },
+        "2026-12-17": {
+          "title": "Waffle or Blueberry Pancakes",
+          "sides": [
+            "Egg Patty",
+            "Tater Tots",
+            "Apple Sauce"
+          ],
+          "alt": "",
+          "notes": []
+        },
+        "2026-12-18": {
+          "title": "Piazza Pizza Day",
           "sides": [
             "Garden Salad",
             "Sliced Packaged Apples"
@@ -105,77 +156,24 @@
           "alt": "",
           "notes": []
         },
-        "2026-11-16": {
-          "title": "Hamburger/Cheeseburger",
+        "2026-12-21": {
+          "title": "Boneless Wings with BBQ Sauce",
           "sides": [
-            "Whole Grain Roll",
-            "Roasted Root Vegetables",
-            "Chicken Noodle Soup",
-            "Fresh Grapes"
+            "Smiley Fries",
+            "Steamed Corn",
+            "Gala Apple"
           ],
           "alt": "",
           "notes": []
         },
-        "2026-11-17": {
-          "title": "Cavatappi Pasta",
+        "2026-12-22": {
+          "title": "Penne Chicken Rose with Pink Sauce or Butter",
           "sides": [
-            "Marinara/Butter",
-            "Sautéed Spinach",
             "Garlic Bread",
-            "Sliced Kiwi"
-          ],
-          "alt": "",
-          "notes": []
-        },
-        "2026-11-18": {
-          "title": "Pancake/Waffle",
-          "sides": [
-            "Hard Boiled Egg",
-            "Baked Tater Tots",
-            "Fresh Banana"
-          ],
-          "alt": "",
-          "notes": []
-        },
-        "2026-11-20": {
-          "title": "Piazza Pizza Day",
-          "sides": [
-            "Spinach Salad",
-            "Sliced Packaged Apples"
-          ],
-          "alt": "",
-          "notes": []
-        },
-        "2026-11-23": {
-          "title": "Chicken Patty",
-          "sides": [
-            "Brioche Roll",
-            "Baked French Fries",
-            "Green Leaf Lettuce",
-            "Roma Tomato (LP)",
-            "Apple Sauce Cup"
-          ],
-          "alt": "",
-          "notes": []
-        },
-        "2026-11-24": {
-          "title": "Baked Ziti",
-          "sides": [
-            "Sauteed Green Beans",
-            "Toasted Garlic Bread",
-            "Fresh Fruit Basket"
+            "Roasted Broccoli",
+            "Cantaloupe Chunks"
           ],
           "alt": "Plain Pasta Available",
-          "notes": []
-        },
-        "2026-11-30": {
-          "title": "BBQ or Honey Mustard Boneless Wings",
-          "sides": [
-            "Potato Smiles",
-            "Steamed Corn",
-            "Fresh Fruit Basket"
-          ],
-          "alt": "",
           "notes": []
         }
       }

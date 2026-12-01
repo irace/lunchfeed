@@ -1,0 +1,176 @@
+{
+  "month": "2026-12",
+  "school": "Osborn",
+  "source": {
+    "page_url": "https://www.ryeschools.org/departments/food-service",
+    "asset_url": "https://resources.finalsite.net/images/f_auto,q_auto/v1795539613/ryeschoolsorg/tezckpn8zwivax6ntent/DecElemenaryMenuupdated11-24.pdf",
+    "asset_type": "image",
+    "asset_mime_type": "image/webp",
+    "extraction": "image-ocr",
+    "requested_model": "nvidia/nemotron-3.5-lightning:free",
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "generated_at": "2026-12-01T00:56:24.064Z"
+  },
+  "days": {
+    "2026-12-01": {
+      "title": "Double Beef Taco",
+      "sides": [
+        "Lettuce/Tomato",
+        "Shredded Cheddar",
+        "Salsa/Sour Cream/Guacamole",
+        "Clementine Oranges"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-02": {
+      "title": "Grilled Cheese",
+      "sides": [
+        "Chicken Noodle Soup",
+        "Cherry Tomato Cup",
+        "Fresh Grapes"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-03": {
+      "title": "French Toast Sticks",
+      "sides": [
+        "Hard Boiled Egg",
+        "Hash Brown",
+        "Banana"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-04": {
+      "title": "Cafeteria Pizza Day",
+      "sides": [
+        "Caesar Salad",
+        "Sliced Packaged Apples"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-07": {
+      "title": "Chicken Tenders",
+      "sides": [
+        "Roasted Butternut Squash",
+        "Kiwi Slices"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-08": {
+      "title": "Barilla Pasta with Marinara/Pink Sauce",
+      "sides": [
+        "Garlic Breadstick",
+        "Sautéed Spinach",
+        "Pineapple Chunks"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-09": {
+      "title": "Greek Yogurt or Acai Bar",
+      "sides": [
+        "Strawberry/Banana",
+        "Blueberries",
+        "Nut Free Granola",
+        "Chia Seed"
+      ],
+      "alt": "Mini Bagel Butter/Cream Cheese",
+      "notes": []
+    },
+    "2026-12-10": {
+      "title": "Cheese Quesadilla",
+      "sides": [
+        "Seasoned Black Beans",
+        "Brown Rice",
+        "Pico de Gallo",
+        "Sour Cream/Guacamole",
+        "Honey Crisp Apple"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-11": {
+      "title": "Cafeteria Pizza Day",
+      "sides": [
+        "Greek Salad",
+        "Apple Sauce"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-14": {
+      "title": "Chicken Patty Deluxe On Brioche Roll with Chipotle Mayo",
+      "sides": [
+        "Baked French Fries",
+        "Green Leaf Lettuce/Tomato",
+        "Fresh Apple"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-15": {
+      "title": "Macaroni & Cheese",
+      "sides": [
+        "Steamed Peas",
+        "Fresh Grapes"
+      ],
+      "alt": "Plain Pasta Available",
+      "notes": []
+    },
+    "2026-12-16": {
+      "title": "Ramen Bowl with Yakisoba Noodles and Grilled Chicken",
+      "sides": [
+        "Shelled Edamame",
+        "Steamed Napa Cabbage",
+        "Fortune Cookie",
+        "Fresh Pear"
+      ],
+      "alt": "Sushi at Osborn",
+      "notes": []
+    },
+    "2026-12-17": {
+      "title": "Waffle or Blueberry Pancakes",
+      "sides": [
+        "Egg Patty",
+        "Tater Tots",
+        "Apple Sauce"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-18": {
+      "title": "Piazza Pizza Day",
+      "sides": [
+        "Garden Salad",
+        "Sliced Packaged Apples"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-21": {
+      "title": "Boneless Wings with BBQ Sauce",
+      "sides": [
+        "Smiley Fries",
+        "Steamed Corn",
+        "Gala Apple"
+      ],
+      "alt": "",
+      "notes": []
+    },
+    "2026-12-22": {
+      "title": "Penne Chicken Rose with Pink Sauce or Butter",
+      "sides": [
+        "Garlic Bread",
+        "Roasted Broccoli",
+        "Cantaloupe Chunks"
+      ],
+      "alt": "Plain Pasta Available",
+      "notes": []
+    }
+  }
+}
