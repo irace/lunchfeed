@@ -8,6 +8,7 @@ import {
   isFreeOpenRouterModel,
   mergeMenus,
   menuToIcs,
+  ocrMenuImages,
   requireImageMimeType,
   resolveMonth,
   structureMenu,
@@ -122,6 +123,55 @@ test("recognizes only OpenRouter's free model routes", () => {
   assert.equal(isFreeOpenRouterModel("qwen/example:free"), true);
   assert.equal(isFreeOpenRouterModel("openai/gpt-5-mini"), false);
 });
+
+for (const { month, anchors, firstDate, lastDate, cellCount, bottom } of [
+  {
+    month: "2026-12",
+    anchors: [[4, 1615, 300], [18, 1615, 680], [21, 515, 870]],
+    firstDate: "2026-12-01", lastDate: "2026-12-25", cellCount: 19, bottom: 1050,
+  },
+  {
+    month: "2026-11",
+    anchors: [[6, 1615, 245], [20, 1615, 585], [30, 515, 925]],
+    firstDate: "2026-11-02", lastDate: "2026-11-30", cellCount: 21, bottom: 1095,
+  },
+]) {
+  test(`OCR preserves printed weeks without inventing footer dates for ${month}`, async () => {
+    // December's printed grid ends on the 25th. Its bottom-of-page food
+    // boilerplate must never be labeled as lunches for December 28–31.
+    // Leave the second week's anchors unreadable to check interpolation too.
+    const tsv = [
+      "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext",
+      ...anchors.map(
+        ([day, left, top]) => `5\t1\t1\t1\t1\t1\t${left}\t${top}\t12\t15\t95\t${day}`,
+      ),
+    ].join("\n");
+    let calls = 0;
+    let terminated = false;
+    const rectangles = [];
+    const text = await ocrMenuImages([{ buffer: Buffer.from("image") }], {
+      month,
+      createWorkerImpl: async () => ({
+        setParameters: async () => {},
+        terminate: async () => { terminated = true; },
+        recognize: async (_image, options) => {
+          if (calls++ === 0) {
+            return { data: { blocks: [{ bbox: { x1: 1650, y1: 1275 } }], tsv } };
+          }
+          rectangles.push(options.rectangle);
+          return { data: { text: "Lunch" } };
+        },
+      }),
+    });
+    assert.ok(text.includes(`CELL ${firstDate}`));
+    assert.ok(text.includes(`CELL ${lastDate}`));
+    assert.ok(text.includes(`CELL ${month}-09`));
+    assert.doesNotMatch(text, /CELL 2026-12-(?:28|29|30|31)/);
+    assert.equal((text.match(/^CELL /gm) ?? []).length, cellCount);
+    assert.ok(rectangles.every(({ top }) => top < bottom));
+    assert.equal(terminated, true);
+  });
+}
 
 test("uses a free OpenRouter model with JSON output and OCR text", async () => {
   let url;

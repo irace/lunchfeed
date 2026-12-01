@@ -220,7 +220,7 @@ export async function ocrMenuImages(
             word.column < 5 &&
             word.relativeX > columnWidth * 0.78 &&
             word.top > height * 0.14 &&
-            word.top < height * 0.72 &&
+            word.top < height * 0.84 &&
             word.width < columnWidth * 0.16 &&
             word.height < height * 0.03 &&
             word.confidence > 20 &&
@@ -271,7 +271,14 @@ export async function ocrMenuImages(
           knownAnchors.length,
       );
       const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-      const rowCount = Math.floor((lastDay - baseDay) / 7) + 1;
+      // Holiday menus can omit the month's final calendar week entirely. Only
+      // extend through the last printed date anchor; otherwise the page footer
+      // becomes a fictitious week of lunches. Still interpolate missing rows
+      // between anchors, including blank or graphical school closures.
+      const rowCount = Math.min(
+        Math.floor((lastDay - baseDay) / 7) + 1,
+        knownAnchors.at(-1).row + 1,
+      );
       const rowAnchors = Array.from({ length: rowCount }, (_, row) => origin + row * spacing);
       if (process.env.DEBUG_OCR) {
         console.error("OCR calendar geometry", {
