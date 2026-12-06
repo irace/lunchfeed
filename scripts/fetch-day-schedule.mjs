@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as cheerio from "cheerio";
@@ -53,20 +53,50 @@ export function buildCalendar(events) {
   ].join("\r\n");
 }
 
-async function fetchSchoolYear(now = new Date()) {
-  const currentMonth = now.getUTCMonth();
-  const startYear = currentMonth >= 7 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
-  const months = Array.from({ length: 10 }, (_, offset) => {
+function schoolYearMonths(now) {
+  const startYear = now.getUTCFullYear() - (now.getUTCMonth() < 7 ? 1 : 0);
+  return Array.from({ length: 10 }, (_, offset) => {
     const month = 8 + offset;
-    return { year: startYear + Math.floor(month / 12), month: month % 12 };
+    const year = startYear + Math.floor(month / 12);
+    return `${year}-${String((month % 12) + 1).padStart(2, "0")}`;
   });
+}
 
+function validateCoverage(events, months) {
+  const eventMonths = new Set();
+  for (const { date } of events) {
+    const isoDate = date.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+    const parsed = new Date(`${isoDate}T00:00:00Z`);
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== isoDate) {
+      throw new Error(`Invalid cycle date: ${date}`);
+    }
+    eventMonths.add(isoDate.slice(0, 7));
+  }
+  const missing = months.filter((month) => !eventMonths.has(month));
+  if (missing.length) throw new Error(`Missing cycle days for ${missing.join(", ")}`);
+}
+
+function validateCachedCalendar(path, months) {
+  const calendar = readFileSync(path, "utf8").replaceAll("\r\n", "\n");
+  const events = Array.from(
+    calendar.matchAll(/^BEGIN:VEVENT\nDTSTART;VALUE=DATE:(\d{8})\nSUMMARY:(Day [1-6])\nEND:VEVENT$/gm),
+    ([, date, summary]) => ({ date, summary }),
+  );
+  // Compare against the generated format to catch truncated or malformed feeds.
+  if (buildCalendar(events).replaceAll("\r\n", "\n").trimEnd() !== calendar.trimEnd()) {
+    throw new Error("Invalid saved Osborn day schedule");
+  }
+  validateCoverage(events, months);
+}
+
+async function fetchSchoolYear(months, fetchImpl) {
   const events = [];
-  for (const { year, month } of months) {
+  for (const month of months) {
     const calendarUrl = new URL(CALENDAR_URL);
-    calendarUrl.searchParams.set("cal_date", `${year}-${String(month + 1).padStart(2, "0")}-01`);
-    const response = await fetch(calendarUrl, {
+    calendarUrl.searchParams.set("cal_date", `${month}-01`);
+    const response = await fetchImpl(calendarUrl, {
       headers: { "user-agent": "lunchfeed/1.0 (+school day-cycle calendar)" },
+      signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) throw new Error(`GET ${calendarUrl} failed: ${response.status}`);
     events.push(...parseCycleDays(await response.text()));
@@ -74,10 +104,32 @@ async function fetchSchoolYear(now = new Date()) {
   return events;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const events = await fetchSchoolYear();
+export async function refreshDaySchedule({ path = outputPath, now = new Date(), fetchImpl = fetch } = {}) {
+  const months = schoolYearMonths(now);
+  let events;
+  try {
+    events = await fetchSchoolYear(months, fetchImpl);
+    validateCoverage(events, months);
+  } catch (refreshError) {
+    try {
+      validateCachedCalendar(path, months);
+    } catch (cacheError) {
+      throw new Error(`Osborn refresh failed (${refreshError.message}). No usable saved calendar (${cacheError.message}).`);
+    }
+    return { warning: `Osborn refresh failed (${refreshError.message}). Keeping ${path}.` };
+  }
+
   const calendar = buildCalendar(events);
-  mkdirSync(dirname(outputPath), { recursive: true });
-  writeFileSync(outputPath, calendar, "utf8");
-  console.log(`Wrote ${outputPath} (${new Set(events.map(({ date }) => date)).size} cycle days)`);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, calendar, "utf8");
+  return { count: new Set(events.map(({ date }) => date)).size };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const { count, warning } = await refreshDaySchedule();
+  if (warning) {
+    console.warn(process.env.GITHUB_ACTIONS === "true" ? `::warning::${warning}` : warning);
+  } else {
+    console.log(`Wrote ${outputPath} (${count} cycle days)`);
+  }
 }

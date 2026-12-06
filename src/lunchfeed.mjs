@@ -6,7 +6,6 @@ export const FOOD_SERVICE_URL =
   "https://www.ryeschools.org/departments/food-service";
 export const DEFAULT_SCHOOL = "Osborn";
 export const DEFAULT_MODELS = [
-  "dots-studio/dots-3-note-preview:free",
   "google/gemma-4-26b-a4b-it:free",
   "openrouter/free",
 ];

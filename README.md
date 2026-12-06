@@ -24,13 +24,12 @@ npm run build -- --month current
 npm run fetch:days
 ```
 
-By default Lunchfeed tries Dots, Gemma, then OpenRouter's free-model router,
+By default Lunchfeed tries Gemma, then OpenRouter's free-model router,
 allowing each model up to ten minutes before moving to the next one if its
 provider is unavailable. Set `OPENROUTER_MODELS` to a comma-separated fallback
 list, or `OPENROUTER_MODEL` to use one model. The final `openrouter/free` fallback
-selects an available free model that supports JSON output, avoiding dependence
-on a third pinned model remaining available. Local builds and Actions share
-the same defaults.
+selects an available free model that supports JSON output. Local builds and
+Actions share the same defaults.
 Lunchfeed refuses any model identifier that could incur inference charges.
 Generated files land in `docs/`:
 
@@ -63,15 +62,20 @@ npm run build -- --out-dir /tmp/lunchfeed-output
 3. In **Settings > Pages**, choose **GitHub Actions** as the source.
 4. Run **Build lunch calendar** manually once, or wait for its late-month check.
 
-The workflow refreshes the public Osborn day-cycle ICS daily and shows its
-`Day 1` through `Day 6` labels on the landing-page calendar. It checks both the
-current and next month's menu, calls a free model only after a correctly dated
-asset appears, and skips processing when that month's artifact already exists.
+The workflow tries to refresh the Osborn day-cycle ICS daily and shows its
+`Day 1` through `Day 6` labels on the landing-page calendar. If the refresh
+fails or returns an incomplete schedule, the workflow warns and keeps the saved
+ICS if it contains cycle days for every month of the current school year
+(September through June). Without a usable saved schedule the refresh fails.
+
+The workflow checks both the current and next month's menu, calls a free model
+only after a correctly dated asset appears, and skips processing when that
+month's artifact already exists.
 The stable JSON and ICS files merge whichever of those two monthly artifacts
 are available. Changes are committed and `docs/` is deployed to Pages. A transient
 free-model failure causes the run to fail and the next scheduled check retries
-it; each run tries up to three providers with a ten-minute timeout per provider,
-and there is no paid fallback.
+it. By default, each run tries up to two free model options with a ten-minute
+timeout per attempt.
 
 ## Home Assistant
 
