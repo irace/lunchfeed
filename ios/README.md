@@ -20,11 +20,12 @@ on their row to remove the profile. Bearfeed keeps profiles and widget
 preferences on this device.
 
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
-**Bearfeed**. Small shows the date, entrée, and cycle day. Medium also shows
-the specials that fit, with a count for any remaining children. Both sizes show
-the bear doing one of the displayed day’s specials when a matching illustration
-is available. The choice varies by date when several illustrated specials are
-scheduled. Tap either widget to open its date details.
+**Bearfeed**. Small shows the date, entrée, and cycle day. Medium adds the
+specials that fit and places the cycle day badge over a larger bear. When space
+runs out for specials, Medium shows a count for the remaining children. Both
+sizes show the bear doing one of the displayed day’s specials when a matching
+illustration is available. The choice varies by date when several illustrated
+specials are scheduled. Tap either widget to open its date details.
 
 By default the widget advances at 3:00 p.m. Eastern and skips ahead on weekends
 and school breaks, following Osborn’s published schedule. Change the time under

@@ -90,58 +90,73 @@ struct SchoolDayWidgetView: View {
         Group {
             if family == .systemSmall {
                 VStack(alignment: .leading, spacing: 4) {
-                    masthead(bearSize: 44)
+                    HStack(spacing: 4) {
+                        dateHeader
+                        Spacer(minLength: 0)
+                        mascot.frame(width: 44, height: 44)
+                    }
                     Spacer(minLength: 0)
                     lunch
                     schedule
                 }
             } else {
-                VStack(alignment: .leading, spacing: 5) {
-                    masthead(bearSize: 40)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        lunch
-                        Spacer(minLength: 0)
-                        schedule
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    if !day.specials.isEmpty { specials }
-                }
+                mediumLayout
             }
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func masthead(bearSize: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            VStack(alignment: .leading, spacing: 2) {
-                switch entry.content.period {
-                case .today:
-                    Text("Today")
-                case .nextSchoolDay:
-                    Text("Next school day")
-                case .noUpcomingDay:
-                    Text("Next school day unavailable")
+    private var mediumLayout: some View {
+        GeometryReader { space in
+            let artworkTopInset: CGFloat = 16
+            let bearSize = max(0, min(space.size.width * 0.32, space.size.height - artworkTopInset))
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 5) {
+                    dateHeader.fixedSize(horizontal: false, vertical: true)
+                    lunch.fixedSize(horizontal: false, vertical: true)
+                    if !day.specials.isEmpty { specials }
                 }
-                Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                    .foregroundStyle(.white.opacity(0.85))
-            }
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(Color.bearGold)
-            .widgetAccentable()
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
-            .accessibilityElement(children: .combine)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            Spacer(minLength: 0)
-            bearImage
-                .resizable()
-                .widgetAccentedRenderingMode(.desaturated)
-                .scaledToFit()
-                .frame(width: bearSize, height: bearSize)
-                .accessibilityHidden(true)
+                ZStack(alignment: .topTrailing) {
+                    mascot
+                        .frame(width: bearSize, height: bearSize)
+                        .padding(.top, artworkTopInset)
+                    schedule
+                }
+                .frame(width: bearSize, height: space.size.height, alignment: .trailing)
+            }
         }
+    }
+
+    private var dateHeader: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            switch entry.content.period {
+            case .today:
+                Text("Today")
+            case .nextSchoolDay:
+                Text("Next school day")
+            case .noUpcomingDay:
+                Text("Next school day unavailable")
+            }
+            Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                .foregroundStyle(.white.opacity(0.85))
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(Color.bearGold)
+        .widgetAccentable()
+        .lineLimit(2)
+        .minimumScaleFactor(0.8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var mascot: some View {
+        bearImage
+            .resizable()
+            .widgetAccentedRenderingMode(.desaturated)
+            .scaledToFit()
+            .accessibilityHidden(true)
     }
 
     private var bearImage: Image {
@@ -158,7 +173,7 @@ struct SchoolDayWidgetView: View {
     private var lunch: some View {
         day.lunch.label
             .font((family == .systemSmall ? Font.subheadline : .callout).bold())
-            .lineLimit(family == .systemSmall ? 3 : 2)
+            .lineLimit(3)
             .minimumScaleFactor(0.82)
             .accessibilityLabel(Text("Lunch, \(day.lunch.label)"))
     }
