@@ -14,6 +14,7 @@ public struct SchoolDate: Hashable, Comparable, Sendable, Codable, Identifiable 
     public var monthKey: String { String(id.prefix(7)) }
     public var day: Int { Self.calendar.component(.day, from: start) }
     public var weekday: Int { Self.calendar.component(.weekday, from: start) }
+    public var isWeekday: Bool { (2...6).contains(weekday) }
     public var start: Date {
         let parts = id.split(separator: "-").compactMap { Int($0) }
         return Self.calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))!
@@ -52,6 +53,19 @@ public struct SchoolDate: Hashable, Comparable, Sendable, Codable, Identifiable 
     public static func < (left: Self, right: Self) -> Bool { left.id < right.id }
 
     public var firstOfMonth: Self { Self(id: monthKey + "-01")! }
+
+    public var mondayOfWeek: Self {
+        let day = weekday
+        return addingDays(day == 1 ? -6 : 2 - day)
+    }
+
+    public var weekdayOnOrAfter: Self {
+        switch weekday {
+        case 7: addingDays(2)
+        case 1: addingDays(1)
+        default: self
+        }
+    }
 
     public var monthDates: [Self] {
         let first = firstOfMonth

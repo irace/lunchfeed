@@ -31,7 +31,8 @@ final class CalendarModel {
         if let id = ProcessInfo.processInfo.environment["BEARFEED_TEST_FAMILY"], UUID(uuidString: id) != nil {
             let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: FeedStore.groupID)
             let directory = group?.appending(path: "UITests").appending(path: id)
-            let today = SchoolDate(.now)
+            let today = SchoolDate(.now).weekdayOnOrAfter
+            let followingWeek = today.addingDays(7)
             let offline = ProcessInfo.processInfo.environment["BEARFEED_TEST_OFFLINE"] == "1"
             return FeedStore(directory: directory) { url in
                 if offline { throw URLError(.notConnectedToInternet) }
@@ -41,6 +42,10 @@ final class CalendarModel {
                         BEGIN:VEVENT
                         DTSTART;VALUE=DATE:\(today.id.replacingOccurrences(of: "-", with: ""))
                         SUMMARY:Day 1
+                        END:VEVENT
+                        BEGIN:VEVENT
+                        DTSTART;VALUE=DATE:\(followingWeek.id.replacingOccurrences(of: "-", with: ""))
+                        SUMMARY:Day 5
                         END:VEVENT
                         END:VCALENDAR
                         """.utf8)

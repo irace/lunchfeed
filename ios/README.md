@@ -1,10 +1,10 @@
 # Bearfeed for iOS
 
-Bearfeed shows Osborn Elementary’s lunch menu and six-day rotation. It opens to
-today in the calendar list. Use the toolbar to switch to the month grid, tap a
-date for its full menu and specials, or tap **Today** to return to the current
-school date. Pull down to refresh. The calendar uses Eastern time and browses
-from the start of this month through the last month covered by either feed.
+Bearfeed shows Osborn Elementary’s lunch menu and six-day rotation in a weekday
+list with labeled week dividers. Tap a date for its full menu and specials.
+Tap **Today** to scroll to the current date, or to Monday on weekends. Pull down
+to refresh. The list uses Eastern time and includes weekdays from the start of
+this month through the last month covered by either feed.
 
 ## Children and widgets
 
@@ -16,7 +16,7 @@ keeps profiles and widget preferences on this device.
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
 **Bearfeed**. Small shows the date, entrée, and cycle day. Medium also shows
 the specials that fit, with a count for any remaining children. Tap either
-widget to open its date in the calendar.
+widget to open its date details.
 
 By default the widget advances at 3:00 p.m. Eastern and skips ahead on weekends
 and school breaks, following Osborn’s published schedule. Change the time under

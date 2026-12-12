@@ -9,13 +9,18 @@ final class CalendarUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Bearfeed"].waitForExistence(timeout: 10))
-        if app.buttons["Calendar List"].exists {
-            app.buttons["Calendar List"].tap()
-        }
-        app.buttons["Month Grid"].tap()
-        XCTAssertTrue(app.buttons["Next Month"].waitForExistence(timeout: 5))
-        app.buttons["Calendar List"].tap()
-        XCTAssertTrue(app.buttons["Month Grid"].exists)
+        XCTAssertFalse(app.buttons["Month Grid"].exists)
+        let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        app.scrollViews.firstMatch.swipeUp()
+        XCTAssertFalse(meal.isHittable)
+        let weekDivider = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of ")).firstMatch
+        XCTAssertTrue(weekDivider.exists)
+        let weekends = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@",
+                                                       "Saturday,", "Sunday,"))
+        XCTAssertEqual(weekends.count, 0)
+        app.buttons["Today"].tap()
+        XCTAssertTrue(meal.isHittable)
 
         app.buttons["Settings"].tap()
         addChild("Sam", special: "Art", in: app)
@@ -27,7 +32,6 @@ final class CalendarUITests: XCTestCase {
         app.navigationBars["Settings"].buttons["Done"].tap()
 
         app.buttons["Today"].tap()
-        let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
         XCTAssertTrue(app.navigationBars["School Day"].waitForExistence(timeout: 5))

@@ -144,6 +144,21 @@ private func content() throws -> CalendarContent {
     #expect(SchoolDate(widgetURL: URL(string: "bearfeed://settings/2028-02-29")!) == nil)
 }
 
+@Test func schoolWeeksSkipWeekendsAcrossMonths() {
+    let friday = date("2027-01-29")
+    let saturday = date("2027-01-30")
+    let sunday = date("2027-01-31")
+    let monday = date("2027-02-01")
+
+    #expect(friday.weekdayOnOrAfter == friday)
+    #expect(saturday.weekdayOnOrAfter == monday)
+    #expect(sunday.weekdayOnOrAfter == monday)
+    #expect(sunday.mondayOfWeek == date("2027-01-25"))
+    #expect(monday.addingDays(1).mondayOfWeek == monday)
+    #expect(saturday.monthDates.filter(\.isWeekday).last == friday)
+    #expect(monday.monthDates.filter(\.isWeekday).first == monday)
+}
+
 @Test func cacheSurvivesIndependentFailuresAndSettingsPersist() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }

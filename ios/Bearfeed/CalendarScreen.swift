@@ -2,7 +2,6 @@ import BearfeedCore
 import SwiftUI
 
 struct CalendarScreen: View {
-    private enum Mode: String { case list, grid }
     private enum Sheet: Identifiable {
         case settings
         case day(SchoolDate)
@@ -16,57 +15,49 @@ struct CalendarScreen: View {
     }
 
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("calendarMode") private var mode: Mode = .list
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = CalendarModel()
     @State private var today = SchoolDate(.now)
-    @State private var gridMonth = SchoolDate(.now).firstOfMonth
-    @State private var listTarget = SchoolDate(.now)
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
     @State private var sheet: Sheet?
 
-    private var lastMonth: SchoolDate { model.content.lastMonth(from: today) }
+    private var firstWeekday: SchoolDate { today.firstOfMonth.weekdayOnOrAfter }
 
-    private var months: [SchoolDate] {
+    private var weekdays: [SchoolDate] {
+        let lastMonth = max(model.content.lastMonth(from: today), today.weekdayOnOrAfter.firstOfMonth)
         var months = [today.firstOfMonth]
         while let last = months.last, last < lastMonth {
             months.append(last.addingMonths(1))
         }
-        return months
+        return months.flatMap(\.monthDates).filter(\.isWeekday)
     }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                calendarHeader
+                schoolHeader
                 if model.menuFailed || model.scheduleFailed {
                     refreshStatus
                 } else if model.refreshing && model.content.menu == nil && model.content.schedule == nil {
-                    ProgressView("Loading calendar…")
+                    ProgressView("Loading school days…")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal)
                         .padding(.top, 10)
                 }
-                if mode == .list {
-                    calendarList
-                } else {
-                    calendarGrid
-                }
+                schoolDays
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Bearfeed")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Today", systemImage: "calendar") { reveal(today) }
-                        .labelStyle(.titleOnly)
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        changeMode()
-                    } label: {
-                        Label(mode == .list ? "Month Grid" : "Calendar List",
-                              systemImage: mode == .list ? "square.grid.3x3" : "list.bullet")
+                    Button("Today") {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
+                            reveal(today)
+                        }
                     }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") { sheet = .settings }
                 }
             }
@@ -92,14 +83,6 @@ struct CalendarScreen: View {
                 await model.refresh()
             }
         }
-        .onChange(of: today.firstOfMonth) { _, firstMonth in
-            gridMonth = min(max(gridMonth, firstMonth), lastMonth)
-            if listTarget < firstMonth { listTarget = today }
-        }
-        .onChange(of: lastMonth) { _, last in
-            gridMonth = min(gridMonth, last)
-            if listTarget.firstOfMonth > last { listTarget = last }
-        }
         .onOpenURL { url in
             guard let date = SchoolDate(widgetURL: url) else { return }
             reveal(date)
@@ -107,7 +90,7 @@ struct CalendarScreen: View {
         }
     }
 
-    private var calendarHeader: some View {
+    private var schoolHeader: some View {
         HStack(spacing: 12) {
             BearMascot().frame(width: 67, height: 60)
             VStack(alignment: .leading, spacing: 3) {
@@ -132,7 +115,7 @@ struct CalendarScreen: View {
     private var refreshStatus: some View {
         HStack {
             if model.menuFailed && model.scheduleFailed {
-                Text("Couldn’t update the calendar.")
+                Text("Couldn’t update school days.")
             } else if model.menuFailed {
                 Text("Couldn’t update the lunch menu.")
             } else {
@@ -149,16 +132,14 @@ struct CalendarScreen: View {
         .padding(.vertical, 7)
     }
 
-    private var calendarList: some View {
+    private var schoolDays: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
-                ForEach(months.flatMap(\.monthDates)) { date in
+                ForEach(weekdays) { date in
                     VStack(alignment: .leading, spacing: 8) {
-                        if date.day == 1 {
-                            Text(date.formatted(.dateTime.month(.wide).year()))
-                                .font(.title3.bold())
-                                .accessibilityAddTraits(.isHeader)
-                                .padding(.top, 8)
+                        let monday = date.mondayOfWeek
+                        if date == monday || date == firstWeekday {
+                            weekDivider(for: monday)
                         }
                         Button {
                             sheet = .day(date)
@@ -166,6 +147,7 @@ struct CalendarScreen: View {
                             DayRow(day: model.content.day(date, settings: model.settings), isToday: date == today)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("school-day-\(date.id)")
                     }
                     .id(date)
                 }
@@ -173,69 +155,33 @@ struct CalendarScreen: View {
             .scrollTargetLayout()
             .frame(maxWidth: 680)
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
         }
+        .contentMargins(.vertical, 8, for: .scrollContent)
         .defaultScrollAnchor(.top)
         .scrollPosition($listPosition, anchor: .top)
-        .onAppear { listPosition.scrollTo(id: listTarget, anchor: .top) }
+        .onAppear { reveal(today) }
         .refreshable { await model.refresh(force: true) }
     }
 
-    private var calendarGrid: some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                HStack {
-                    Button("Previous Month", systemImage: "chevron.left") {
-                        gridMonth = gridMonth.addingMonths(-1)
-                    }
-                    .disabled(gridMonth == today.firstOfMonth)
-                    Spacer()
-                    Text(gridMonth.formatted(.dateTime.month(.wide).year()))
-                        .font(.title3.bold())
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    Button("Next Month", systemImage: "chevron.right") {
-                        gridMonth = gridMonth.addingMonths(1)
-                    }
-                    .disabled(gridMonth == lastMonth)
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.bordered)
-
-                MonthGrid(month: gridMonth, today: today, content: model.content) { sheet = .day($0) }
-
-                HStack(spacing: 6) {
-                    Image(systemName: "fork.knife")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    Text("Lunch listed")
-                }
-                .font(.caption)
+    private func weekDivider(for monday: SchoolDate) -> some View {
+        HStack(spacing: 10) {
+            Text("Week of \(monday.formatted(.dateTime.month(.abbreviated).day()))")
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: 680)
-            .padding(16)
-            .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
+            Rectangle()
+                .fill(.quaternary)
+                .frame(height: 1)
+                .accessibilityHidden(true)
         }
-        .refreshable { await model.refresh(force: true) }
-    }
-
-    private func changeMode() {
-        if mode == .list {
-            gridMonth = (listPosition.viewID(type: SchoolDate.self) ?? listTarget).firstOfMonth
-            mode = .grid
-        } else {
-            listTarget = gridMonth == today.firstOfMonth ? today : gridMonth
-            mode = .list
-        }
+        .padding(.top, 10)
+        .padding(.bottom, 2)
     }
 
     private func reveal(_ date: SchoolDate) {
-        let target = min(max(date, today.firstOfMonth), lastMonth.monthDates.last ?? today)
-        gridMonth = target.firstOfMonth
-        listTarget = target
-        if mode == .list { listPosition.scrollTo(id: target, anchor: .top) }
+        let target = min(max(date.weekdayOnOrAfter, firstWeekday), weekdays.last ?? firstWeekday)
+        listPosition.scrollTo(id: target, anchor: .top)
     }
 }
 
@@ -285,58 +231,5 @@ private struct DayRow: View {
         .padding(12)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct MonthGrid: View {
-    let month: SchoolDate
-    let today: SchoolDate
-    let content: CalendarContent
-    let select: (SchoolDate) -> Void
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
-    @ScaledMetric(relativeTo: .caption) private var cellHeight = 61
-
-    var body: some View {
-        LazyVGrid(columns: columns, spacing: 4) {
-            ForEach(Array(SchoolDate.calendar.veryShortStandaloneWeekdaySymbols.enumerated()), id: \.offset) { _, name in
-                Text(name)
-                    .font(.caption2.bold())
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-            }
-            ForEach(0..<(month.weekday - 1), id: \.self) { _ in
-                Color.clear.frame(height: cellHeight)
-            }
-            ForEach(month.monthDates) { date in
-                let day = content.day(date, settings: FamilySettings())
-                Button { select(date) } label: {
-                    VStack(spacing: 3) {
-                        Text(date.day.formatted())
-                            .font(.subheadline.bold().monospacedDigit())
-                        if let cycle = day.schedule.day {
-                            ViewThatFits(in: .horizontal) {
-                                Text("Day \(cycle.rawValue)").fixedSize()
-                                Text("D\(cycle.rawValue)")
-                            }
-                            .font(.caption2.weight(.semibold))
-                        }
-                        if day.lunch.lunch != nil {
-                            Image(systemName: "fork.knife").font(.caption2)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, minHeight: max(44, cellHeight))
-                    .foregroundStyle(date == today ? Color.bearForest : Color.primary)
-                    .background {
-                        RoundedRectangle(cornerRadius: 9)
-                            .fill(date == today ? Color.bearGold : Color(uiColor: .secondarySystemGroupedBackground))
-                    }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(date.formatted(.dateTime.weekday(.wide).month(.wide).day())))
-                .accessibilityValue(Text("\(day.schedule.label), \(day.lunch.label)"))
-                .accessibilityHint(Text("Opens day details"))
-            }
-        }
     }
 }
