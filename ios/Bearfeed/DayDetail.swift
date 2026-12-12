@@ -3,13 +3,27 @@ import SwiftUI
 
 struct DayDetail: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var headerHeight: CGFloat = 0
+    @State private var detailsHeight: CGFloat = 0
+
     let day: CalendarDay
+    let presentationHeight: CGFloat
+    private let sectionSpacing: CGFloat = 12
+
+    private var detents: Set<PresentationDetent> {
+        let height = (headerHeight + sectionSpacing + detailsHeight).rounded(.up)
+        guard verticalSizeClass != .compact, headerHeight > 0, detailsHeight > 0,
+              height < presentationHeight / 2 else { return [.medium, .large] }
+        return [.height(height)]
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: sectionSpacing) {
             header
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { headerHeight = $0 }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -20,12 +34,13 @@ struct DayDetail: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { detailsHeight = $0 }
             }
             .contentMargins(.horizontal, 24, for: .scrollContent)
-            .contentMargins(.bottom, 16, for: .scrollContent)
             .accessibilityIdentifier("school-day-details")
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(detents)
         .presentationDragIndicator(.visible)
         .presentationContentInteraction(.scrolls)
     }

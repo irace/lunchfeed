@@ -20,6 +20,7 @@ struct CalendarScreen: View {
     @State private var today = SchoolDate(.now)
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
     @State private var sheet: Sheet?
+    @State private var presentationHeight: CGFloat = 0
 
     private var firstWeekday: SchoolDate { today.firstOfMonth.weekdayOnOrAfter }
 
@@ -66,10 +67,12 @@ struct CalendarScreen: View {
                 case .settings:
                     SettingsScreen(model: model)
                 case .day(let date):
-                    DayDetail(day: model.content.day(date, settings: model.settings))
+                    DayDetail(day: model.content.day(date, settings: model.settings),
+                              presentationHeight: presentationHeight)
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { presentationHeight = $0 }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             today = SchoolDate(.now)
