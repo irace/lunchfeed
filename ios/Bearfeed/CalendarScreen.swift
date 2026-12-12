@@ -201,7 +201,7 @@ private struct DayRow: View {
     let isToday: Bool
 
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
-    private var isMuted: Bool { day.lunch == .notListed }
+    private var isMuted: Bool { day.lunch == .notListed && day.schedule.day == nil }
     private var highlightsToday: Bool { isToday && !isMuted }
 
     var body: some View {
@@ -224,11 +224,7 @@ private struct DayRow: View {
             VStack(alignment: .leading, spacing: 5) {
                 if isToday { Text("Today").font(.caption.bold()).foregroundStyle(.secondary) }
                 if let cycle = day.schedule.day {
-                    if isMuted {
-                        day.schedule.label.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    } else {
-                        CycleLabel(day: cycle)
-                    }
+                    CycleLabel(day: cycle)
                 }
                 day.lunch.label
                     .font(day.lunch.lunch == nil ? .subheadline : .headline)
@@ -239,7 +235,6 @@ private struct DayRow: View {
                     Text("\(special.name) · \(activities)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .saturation(isMuted ? 0 : 1)
                         .accessibilityLabel(Text("\(special.name), \(special.activityNames)"))
                 }
             }

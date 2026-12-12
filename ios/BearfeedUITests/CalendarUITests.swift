@@ -25,9 +25,11 @@ final class CalendarUITests: XCTestCase {
         let noLunch = NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
                                   "school-day-", "No lunch listed")
         XCTAssertEqual(app.buttons.matching(noLunch).count, 0)
+        let scheduledWithoutLunch = NSPredicate(format: "label CONTAINS %@", "Day 6")
         let dayWithoutLunch = app.descendants(matching: .any).matching(noLunch)
-            .allElementsBoundByIndex.first(where: \.isHittable)
-        try XCTUnwrap(dayWithoutLunch).tap()
+            .matching(scheduledWithoutLunch).firstMatch
+        XCTAssertTrue(dayWithoutLunch.isHittable)
+        dayWithoutLunch.tap()
         let closeDetails = app.buttons["Close"]
         XCTAssertFalse(closeDetails.exists)
         meal.tap()

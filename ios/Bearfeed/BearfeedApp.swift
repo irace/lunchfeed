@@ -32,7 +32,9 @@ final class CalendarModel {
             let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: FeedStore.groupID)
             let directory = group?.appending(path: "UITests").appending(path: id)
             let today = SchoolDate(.now).weekdayOnOrAfter
-            let followingWeek = today.addingDays(7)
+            let dayWithoutLunch = today.addingDays(1).weekdayOnOrAfter
+            let extraMonth = dayWithoutLunch.monthKey == today.monthKey
+                ? "" : #",{"school":"Osborn","month":"\#(dayWithoutLunch.monthKey)","days":{}}"#
             let offline = ProcessInfo.processInfo.environment["BEARFEED_TEST_OFFLINE"] == "1"
             return FeedStore(directory: directory) { url in
                 if offline { throw URLError(.notConnectedToInternet) }
@@ -44,16 +46,16 @@ final class CalendarModel {
                         SUMMARY:Day 1
                         END:VEVENT
                         BEGIN:VEVENT
-                        DTSTART;VALUE=DATE:\(followingWeek.id.replacingOccurrences(of: "-", with: ""))
-                        SUMMARY:Day 5
+                        DTSTART;VALUE=DATE:\(dayWithoutLunch.id.replacingOccurrences(of: "-", with: ""))
+                        SUMMARY:Day 6
                         END:VEVENT
                         END:VCALENDAR
                         """.utf8)
                 }
                 return Data("""
-                    {"school":"Osborn","month":"\(today.monthKey)",
+                    {"school":"Osborn","months":[{"school":"Osborn","month":"\(today.monthKey)",
                      "days":{"\(today.id)":{"title":"Grilled Cheese","alt":"SunButter Sandwich",
-                     "sides":["Tomato Soup"],"notes":["Lunch is served early."]}}}
+                     "sides":["Tomato Soup"],"notes":["Lunch is served early."]}}}\(extraMonth)]}
                     """.utf8)
             }
         }

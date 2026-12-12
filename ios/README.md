@@ -3,6 +3,8 @@
 Bearfeed shows Osborn Elementary’s lunch menu and six-day rotation in a weekday
 list with labeled week dividers. Tap a row to open its menu and specials in a
 sheet sized to the details. Rows marked **No lunch listed** are read-only.
+If the school schedule includes a cycle day, the row stays at full brightness
+and shows the yellow day badge.
 Longer days open at half height. Scroll through the details or tap the handle
 to expand those days.
 Tap **Today** to scroll to the current date, or to Monday on weekends. Pull down
