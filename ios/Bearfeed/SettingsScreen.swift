@@ -1,9 +1,12 @@
 import BearfeedCore
 import SwiftUI
+import UserNotifications
 
 struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     let model: CalendarModel
+    private let timePickerDate = SchoolDate(id: "2026-01-15")!
 
     @State private var editedChild: ChildProfile?
     @State private var childToRemove: ChildProfile?
@@ -58,6 +61,8 @@ struct SettingsScreen: View {
                 } footer: {
                     Text("The widget looks ahead after the cutoff and on days off. Times are Eastern.")
                 }
+
+                favoriteMealReminders
             }
             .navigationTitle("Settings")
             .toolbar {
@@ -91,7 +96,7 @@ struct SettingsScreen: View {
 
     private var cutoff: Binding<Date> {
         Binding {
-            model.settings.cutoff(on: SchoolDate(id: "2026-01-15")!)
+            model.settings.cutoff(on: timePickerDate)
         } set: { time in
             let components = SchoolDate.calendar.dateComponents([.hour, .minute], from: time)
             guard let hour = components.hour, let minute = components.minute else { return }
@@ -100,6 +105,73 @@ struct SettingsScreen: View {
                 $0.cutoffMinute = minute
             }
         }
+    }
+
+    private var favoriteMealReminders: some View {
+        let notifications = model.favoriteMealNotifications
+        return Section {
+            Toggle("Remind me about favorites", isOn: Binding {
+                model.settings.favoriteMealReminders.enabled
+            } set: { enabled in
+                update { $0.favoriteMealReminders.enabled = enabled }
+                if enabled, model.settings.favoriteMealReminders.enabled, notifications.authorization == .notDetermined {
+                    requestNotificationPermission()
+                }
+            })
+            if model.settings.favoriteMealReminders.enabled {
+                DatePicker("Send at", selection: reminderTime, displayedComponents: .hourAndMinute)
+                    .environment(\.timeZone, SchoolDate.timeZone)
+                    .environment(\.calendar, SchoolDate.calendar)
+
+                switch notifications.authorization {
+                case .notDetermined:
+                    Button("Allow Notifications", action: requestNotificationPermission)
+                        .disabled(notifications.requestingPermission)
+                    if notifications.permissionFailed {
+                        Text("Couldn’t request notification permission. Try again.")
+                            .foregroundStyle(.secondary)
+                    }
+                case .denied:
+                    Button("Open Notification Settings") {
+                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                    }
+                default:
+                    if let next = notifications.nextReminder {
+                        LabeledContent("Next reminder", value: next.formatted(reminderDateFormat))
+                    }
+                    if notifications.schedulingFailed {
+                        Button("Retry scheduling reminders", action: model.updateFavoriteMealNotifications)
+                    }
+                }
+            }
+        } header: {
+            Text("Favorite Meal Reminders")
+        } footer: {
+            Text("Get one notification the evening before a favorite meal. Times are Eastern.")
+        }
+    }
+
+    private var reminderTime: Binding<Date> {
+        Binding {
+            model.settings.favoriteMealReminders.time(on: timePickerDate)
+        } set: { time in
+            let components = SchoolDate.calendar.dateComponents([.hour, .minute], from: time)
+            guard let hour = components.hour, let minute = components.minute else { return }
+            update {
+                $0.favoriteMealReminders.hour = hour
+                $0.favoriteMealReminders.minute = minute
+            }
+        }
+    }
+
+    private var reminderDateFormat: Date.FormatStyle {
+        var format = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        format.timeZone = SchoolDate.timeZone
+        return format
+    }
+
+    private func requestNotificationPermission() {
+        Task { await model.requestFavoriteMealNotificationPermission() }
     }
 
     private func settings(saving child: ChildProfile) -> FamilySettings {

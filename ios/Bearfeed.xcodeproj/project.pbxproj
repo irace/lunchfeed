@@ -31,6 +31,10 @@
 			isa = "PBXBuildFile";
 			fileRef = BEAFEE00000000000000000F /* SettingsScreen.swift */;
 		};
+		BEAFEE000000000000000047 /* FavoriteMealNotifications.swift in Sources */ = {
+			isa = "PBXBuildFile";
+			fileRef = BEAFEE000000000000000046 /* FavoriteMealNotifications.swift */;
+		};
 		BEAFEE000000000000000028 /* BearfeedStyle.swift in Sources */ = {
 			isa = "PBXBuildFile";
 			fileRef = BEAFEE000000000000000015 /* BearfeedStyle.swift */;
@@ -158,6 +162,12 @@
 			path = "SettingsScreen.swift";
 			sourceTree = "<group>";
 		};
+		BEAFEE000000000000000046 /* FavoriteMealNotifications.swift */ = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "sourcecode.swift";
+			path = "FavoriteMealNotifications.swift";
+			sourceTree = "<group>";
+		};
 		BEAFEE000000000000000011 /* Info.plist */ = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "text.plist.xml";
@@ -245,6 +255,7 @@
 				BEAFEE00000000000000000D /* CalendarScreen.swift */,
 				BEAFEE00000000000000000E /* DayDetail.swift */,
 				BEAFEE00000000000000000F /* SettingsScreen.swift */,
+				BEAFEE000000000000000046 /* FavoriteMealNotifications.swift */,
 				BEAFEE00000000000000000A /* Info.plist */,
 				BEAFEE00000000000000000B /* Bearfeed.entitlements */,
 			);
@@ -440,6 +451,7 @@
 				BEAFEE000000000000000025 /* CalendarScreen.swift in Sources */,
 				BEAFEE000000000000000026 /* DayDetail.swift in Sources */,
 				BEAFEE000000000000000027 /* SettingsScreen.swift in Sources */,
+				BEAFEE000000000000000047 /* FavoriteMealNotifications.swift in Sources */,
 				BEAFEE000000000000000028 /* BearfeedStyle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

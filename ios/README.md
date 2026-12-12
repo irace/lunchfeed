@@ -27,6 +27,13 @@ Matches in the entrée or alternative get a gold-tinted row with stars in the
 weekday list. Swipe left on a favorite to remove it. Bearfeed
 keeps profiles and widget preferences on this device.
 
+In **Settings**, turn on **Favorite Meal Reminders** and allow notifications.
+Bearfeed schedules one reminder per matching day for the previous evening at
+7:00 p.m. Eastern by default. Change the time under **Send at**. Pending
+reminders update as Bearfeed loads the menu or saves changes to favorites.
+Turning reminders off cancels upcoming alerts. Open Bearfeed when a new menu
+is published so it can schedule reminders for the new dates.
+
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
 **Bearfeed**. Small shows the date, entrée, and cycle day. Medium adds the
 specials that fit and places the cycle day badge over a larger bear. When space

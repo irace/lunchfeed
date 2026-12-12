@@ -82,6 +82,7 @@ struct CalendarScreen: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             today = SchoolDate(.now)
+            model.updateFavoriteMealNotifications()
             Task { await model.refresh() }
             while !Task.isCancelled {
                 let nextMidnight = today.addingDays(1).start

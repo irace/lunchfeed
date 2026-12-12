@@ -113,6 +113,55 @@ private func content() throws -> CalendarContent {
     #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
 }
 
+@Test func remindersUseThePreviousEveningAndCombineMatchingMeals() throws {
+    var sam = ChildProfile()
+    sam.favoriteMeals = ["Pizza", "Pasta"]
+    var alex = ChildProfile()
+    alex.favoriteMeals = ["Pizza", "Bagel"]
+    var settings = FamilySettings()
+    settings.children = [sam, alex]
+    let calendar = try content()
+    let thursday = date("2026-12-17")
+    let sunday = date("2026-12-20")
+    let monday = date("2026-12-21")
+    let fridayReminder = thursday.time(hour: 19, minute: 0)
+
+    #expect(calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings).isEmpty)
+    settings.favoriteMealReminders.enabled = true
+    let planned = calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings)
+    #expect(planned.map(\.schoolDate) == [date("2026-12-18"), monday])
+    #expect(planned.map(\.fireDate) == [fridayReminder, sunday.time(hour: 19, minute: 0)])
+    #expect(planned.map(\.meals) == [["Pizza", "Bagel"], ["Pasta"]])
+    #expect(calendar.upcomingFavoriteMealReminders(after: fridayReminder, settings: settings).map(\.schoolDate) == [monday])
+
+    settings.favoriteMealReminders.hour = 20
+    settings.favoriteMealReminders.minute = 15
+    let updated = calendar.upcomingFavoriteMealReminders(after: sunday.start, settings: settings)
+    #expect(updated.map(\.fireDate) == [sunday.time(hour: 20, minute: 15)])
+    #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
+    settings.children.removeAll()
+    #expect(calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings).isEmpty)
+}
+
+@Test func reminderTimeRemainsEasternAcrossDaylightSavingChanges() throws {
+    let march = """
+        {"school":"Osborn","month":"2027-03","days":{
+          "2027-03-13":{"title":"Pizza","sides":[],"alt":"","notes":[]},
+          "2027-03-15":{"title":"Pizza","sides":[],"alt":"","notes":[]}
+        }}
+        """
+    let calendar = CalendarContent(menu: try LunchMenu.parse(Data(march.utf8)))
+    var child = ChildProfile()
+    child.favoriteMeals = ["pizza"]
+    var settings = FamilySettings()
+    settings.children = [child]
+    settings.favoriteMealReminders.enabled = true
+    let planned = calendar.upcomingFavoriteMealReminders(after: date("2027-03-12").start, settings: settings)
+    #expect(planned.map(\.schoolDate) == [date("2027-03-15")])
+    let expectedTime = try #require(ISO8601DateFormatter().date(from: "2027-03-14T23:00:00Z"))
+    #expect(planned.map(\.fireDate) == [expectedTime])
+}
+
 @Test func migratesExistingSpecialsAndPreservesCustomLabels() throws {
     let id = UUID()
     let previous = """
@@ -127,6 +176,7 @@ private func content() throws -> CalendarContent {
     #expect(child.specials == [1: [.gym], 2: [.spanish, .art], 3: [.custom("Library & Makerspace")], 5: [.library]])
     #expect(!settings.rolloverEnabled)
     #expect(settings.cutoffHour == 16 && settings.cutoffMinute == 15)
+    #expect(settings.favoriteMealReminders == FavoriteMealReminderSettings())
     let updated = try JSONEncoder().encode(settings)
     #expect(try decoder.decode(FamilySettings.self, from: updated) == settings)
 

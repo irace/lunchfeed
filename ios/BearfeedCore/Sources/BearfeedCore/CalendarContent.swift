@@ -70,11 +70,10 @@ public struct ChildProfile: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
-    fileprivate func likes(_ lunch: Lunch) -> Bool {
+    func likes(_ meal: String) -> Bool {
         favoriteMeals.contains { favorite in
             let phrase = favorite.trimmingCharacters(in: .whitespacesAndNewlines)
-            return !phrase.isEmpty && (lunch.title.localizedStandardContains(phrase) ||
-                                       lunch.alt.localizedStandardContains(phrase))
+            return !phrase.isEmpty && meal.localizedStandardContains(phrase)
         }
     }
 }
@@ -84,8 +83,23 @@ public struct FamilySettings: Codable, Equatable, Sendable {
     public var rolloverEnabled = true
     public var cutoffHour = 15
     public var cutoffMinute = 0
+    public var favoriteMealReminders = FavoriteMealReminderSettings()
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case children, rolloverEnabled, cutoffHour, cutoffMinute, favoriteMealReminders
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        children = try values.decode([ChildProfile].self, forKey: .children)
+        rolloverEnabled = try values.decode(Bool.self, forKey: .rolloverEnabled)
+        cutoffHour = try values.decode(Int.self, forKey: .cutoffHour)
+        cutoffMinute = try values.decode(Int.self, forKey: .cutoffMinute)
+        favoriteMealReminders = try values.decodeIfPresent(FavoriteMealReminderSettings.self,
+                                                            forKey: .favoriteMealReminders) ?? .init()
+    }
 
     public func cutoff(on date: SchoolDate) -> Date {
         date.time(hour: cutoffHour, minute: cutoffMinute)
@@ -182,7 +196,7 @@ public struct CalendarContent: Equatable, Sendable {
             }
         } ?? []
         let favoriteChildren = lunchStatus.lunch.map { lunch in
-            settings.children.filter { $0.likes(lunch) }.map(\.name)
+            settings.children.filter { $0.likes(lunch.title) || $0.likes(lunch.alt) }.map(\.name)
         } ?? []
         return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials,
                            favoriteChildren: favoriteChildren)

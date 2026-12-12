@@ -4,6 +4,8 @@ import WidgetKit
 
 @main
 struct BearfeedApp: App {
+    @UIApplicationDelegateAdaptor(BearfeedAppDelegate.self) private var appDelegate
+
     var body: some Scene {
         WindowGroup {
             CalendarScreen()
@@ -14,6 +16,7 @@ struct BearfeedApp: App {
 @MainActor @Observable
 final class CalendarModel {
     private let store: FeedStore
+    let favoriteMealNotifications = FavoriteMealNotifications()
     private(set) var content: CalendarContent
     private(set) var settings: FamilySettings
     private(set) var refreshing = false
@@ -79,6 +82,7 @@ final class CalendarModel {
         menuFailed = result.menuFailed
         scheduleFailed = result.scheduleFailed
         if previous != content { WidgetCenter.shared.reloadTimelines(ofKind: FeedStore.widgetKind) }
+        updateFavoriteMealNotifications()
     }
 
     func update(_ settings: FamilySettings) throws {
@@ -86,5 +90,15 @@ final class CalendarModel {
         try store.save(settings: settings)
         self.settings = settings
         WidgetCenter.shared.reloadTimelines(ofKind: FeedStore.widgetKind)
+        updateFavoriteMealNotifications()
+    }
+
+    func updateFavoriteMealNotifications() {
+        favoriteMealNotifications.update(content: content, settings: settings)
+    }
+
+    func requestFavoriteMealNotificationPermission() async {
+        await favoriteMealNotifications.requestPermission()
+        updateFavoriteMealNotifications()
     }
 }
