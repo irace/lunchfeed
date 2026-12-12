@@ -25,7 +25,11 @@ cp .env.example .env
 npm run discover -- --month current
 npm run build -- --month current
 npm run fetch:days
+npm run fetch:school-calendar
 ```
+
+Set `OSBORN_SCHOOL_CALENDAR_URL` in `.env` to the Osborn PTO iCalendar
+subscription URL before running `fetch:school-calendar`.
 
 By default Lunchfeed tries Gemma, then OpenRouter's free-model router,
 allowing each model up to ten minutes before moving to the next one if its
@@ -39,6 +43,7 @@ Generated files land in `docs/`:
 - `rye-lunch-YYYY-MM.json` and `.ics` for individual months and history
 - `rye-lunch-latest.json` and `.ics` rolling across the available current and next month
 - `osborn-day-schedule.ics` for the six-day cycle shown on the landing page
+- `osborn-school-calendar.ics` for Osborn PTO events, including holidays and early dismissals
 
 `SCHOOL_NAME` defaults to `Osborn`. On pizza Fridays, the event title is
 `Piazza Pizza Day` only when that school gets Piazza takeout; all other pizza
@@ -61,15 +66,22 @@ npm run build -- --out-dir /tmp/lunchfeed-output
 1. Create a public GitHub repository from this directory so Actions and Pages
    stay within GitHub's free public-repository offering.
 2. Create an OpenRouter API key and add it as the `OPENROUTER_API_KEY` Actions
-   repository secret. No paid fallback is configured.
+   repository secret. Add the Osborn PTO subscription URL as the
+   `OSBORN_SCHOOL_CALENDAR_URL` Actions repository secret.
 3. In **Settings > Pages**, choose **GitHub Actions** as the source.
-4. Run **Build lunch calendar** manually once, or wait for its late-month check.
+4. Run **Build lunch calendar** manually once, or wait for its daily check.
 
 The workflow tries to refresh the Osborn day-cycle ICS daily and shows its
 `Day 1` through `Day 6` labels on the landing-page calendar. If the refresh
 fails or returns an incomplete schedule, the workflow warns and keeps the saved
 ICS if it contains cycle days for every month of the current school year
 (September through June). Without a usable saved schedule the refresh fails.
+
+The workflow also mirrors the Osborn PTO calendar as raw ICS at
+[osborn-school-calendar.ics](https://irace.me/lunchfeed/osborn-school-calendar.ics).
+It keeps the last usable file if the source is unavailable or returns invalid
+data. The workflow reuses the cached file when only the PTO's generated
+calendar ID and download timestamps change.
 
 The workflow checks both the current and next month's menu, calls a free model
 only after a correctly dated asset appears, and skips processing when that

@@ -8,6 +8,7 @@
     "build": "node --env-file-if-exists=.env scripts/build-menu.mjs",
     "discover": "node --env-file-if-exists=.env scripts/build-menu.mjs --discover-only",
     "fetch:days": "node scripts/fetch-day-schedule.mjs",
+    "fetch:school-calendar": "node --env-file-if-exists=.env scripts/fetch-school-calendar.mjs",
     "test": "node --test"
   },
   "engines": {
