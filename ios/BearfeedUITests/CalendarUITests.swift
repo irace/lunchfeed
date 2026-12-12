@@ -36,8 +36,8 @@ final class CalendarUITests: XCTestCase {
         closeDetails.tap()
 
         app.buttons["Settings"].tap()
-        addChild("Sam", special: "Art", in: app)
-        addChild("Alex", special: "Music", in: app)
+        addChild("Sam", specials: ["Gym", "Art"], in: app)
+        addChild("Alex", specials: ["Music", "Spanish"], in: app)
         let rollover = app.switches["Show next school day"]
         XCTAssertTrue(rollover.exists)
         rollover.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
@@ -46,6 +46,8 @@ final class CalendarUITests: XCTestCase {
 
         app.buttons["Today"].tap()
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.label.contains("Gym, Art"))
+        XCTAssertTrue(meal.label.contains("Music, Spanish"))
         meal.tap()
         XCTAssertTrue(closeDetails.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(closeDetails.frame.midY, app.frame.height * 0.4)
@@ -56,8 +58,8 @@ final class CalendarUITests: XCTestCase {
             XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch.exists)
         }
         details.swipeUp()
-        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Art")).firstMatch.isHittable)
-        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch.isHittable)
+        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Gym, Art")).firstMatch.isHittable)
+        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Music, Spanish")).firstMatch.isHittable)
         closeDetails.tap()
         XCTAssertTrue(meal.isHittable)
 
@@ -71,19 +73,25 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Alex"].exists)
         app.buttons["Sam"].tap()
         XCTAssertEqual(app.textFields["Nickname"].value as? String, "Sam")
-        XCTAssertEqual(app.textFields["Day 1"].value as? String, "Art")
+        let saved = app.buttons["specials-day-1"]
+        XCTAssertTrue(saved.exists)
+        XCTAssertTrue([saved.label, saved.value as? String ?? ""].joined().contains("Gym, Art"))
     }
 
     @MainActor
-    private func addChild(_ name: String, special: String, in app: XCUIApplication) {
+    private func addChild(_ name: String, specials: [String], in app: XCUIApplication) {
         app.buttons["Add Child"].tap()
         let nickname = app.textFields["Nickname"]
         XCTAssertTrue(nickname.waitForExistence(timeout: 5))
         nickname.tap()
         nickname.typeText(name)
-        let firstDay = app.textFields["Day 1"]
-        firstDay.tap()
-        firstDay.typeText(special)
+        app.buttons["specials-day-1"].tap()
+        for special in specials {
+            let option = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", special)).firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 5))
+            option.tap()
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)).tap()
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5))
     }

@@ -235,9 +235,12 @@ private struct DayRow: View {
                     .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
 
                 ForEach(day.specials) { special in
-                    Text("\(special.name) · \(special.special)")
+                    let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
+                    Text("\(special.name) · \(activities)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .saturation(isMuted ? 0 : 1)
+                        .accessibilityLabel(Text("\(special.name), \(special.activityNames)"))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -74,17 +74,39 @@ private func content() throws -> CalendarContent {
 @Test func perChildSpecialsFollowCycleDay() throws {
     var sam = ChildProfile()
     sam.name = "Sam"
-    sam.specials = [5: "Art ", 6: "Library"]
+    sam.specials = [5: [.gym, .art], 6: [.custom("Library")]]
     var alex = ChildProfile()
     alex.name = "Alex"
-    alex.specials = [5: "Music", 6: " "]
+    alex.specials = [5: [.music, .gym]]
     var settings = FamilySettings()
     settings.children = [sam, alex]
 
     let calendar = try content()
-    #expect(calendar.day(date("2026-12-18"), settings: settings).specials.map(\.special) == ["Art", "Music"])
-    #expect(calendar.day(date("2026-12-21"), settings: settings).specials.map(\.id) == [sam.id])
+    let friday = calendar.day(date("2026-12-18"), settings: settings)
+    #expect(friday.specials.map(\.activityNames) == ["Gym, Art", "Music, Gym"])
+    #expect(friday.widgetSpecial == .art)
+    let monday = calendar.day(date("2026-12-21"), settings: settings)
+    #expect(monday.specials.map(\.id) == [sam.id])
+    #expect(monday.widgetSpecial == nil)
     #expect(calendar.day(date("2026-12-19"), settings: settings).specials.isEmpty)
+}
+
+@Test func migratesExistingSpecialsAndPreservesCustomLabels() throws {
+    let id = UUID()
+    let previous = """
+        {"children":[{"id":"\(id.uuidString)","name":"Sam",
+          "specials":{"1":" gym ","2":"Spanish / Art","3":"Library & Makerspace","4":"  "}}],
+          "rolloverEnabled":false,"cutoffHour":16,"cutoffMinute":15}
+        """
+    let decoder = JSONDecoder()
+    let settings = try decoder.decode(FamilySettings.self, from: Data(previous.utf8))
+    let child = try #require(settings.children.first)
+    #expect(child.id == id)
+    #expect(child.specials == [1: [.gym], 2: [.spanish, .art], 3: [.custom("Library & Makerspace")]])
+    #expect(!settings.rolloverEnabled)
+    #expect(settings.cutoffHour == 16 && settings.cutoffMinute == 15)
+    let updated = try JSONEncoder().encode(settings)
+    #expect(try decoder.decode(FamilySettings.self, from: updated) == settings)
 }
 
 @Test func nextSchoolDaySkipsWeekendsAndBreaks() throws {
@@ -191,7 +213,7 @@ private func content() throws -> CalendarContent {
     var family = FamilySettings()
     var child = ChildProfile()
     child.name = "Sam"
-    child.specials[5] = "Music"
+    child.specials[5] = [.music, .art]
     family.children = [child]
     family.rolloverEnabled = false
     try online.save(settings: family)

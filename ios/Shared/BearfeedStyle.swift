@@ -29,6 +29,18 @@ struct CycleLabel: View {
     }
 }
 
+extension SchoolSpecial {
+    var decoratedName: String {
+        switch self {
+        case .gym: "🏀 \(name)"
+        case .music: "🎵 \(name)"
+        case .spanish: "💬 \(name)"
+        case .art: "🎨 \(name)"
+        case .custom: name
+        }
+    }
+}
+
 extension CalendarDay.LunchStatus {
     var label: Text {
         switch self {

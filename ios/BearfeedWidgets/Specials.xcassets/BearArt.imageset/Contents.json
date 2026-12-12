@@ -1,0 +1,6 @@
+{
+  "images" : [
+    { "filename" : "BearArt.png", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

@@ -11,15 +11,19 @@ this month through the last month covered by either feed.
 
 ## Children and widgets
 
-Open **Settings**, choose **Add Child**, and enter a nickname and that child’s
-specials for Days 1 through 6. Leave any day blank to omit it. Tap a child to
-edit their specials or swipe left on their row to remove the profile. Bearfeed
-keeps profiles and widget preferences on this device.
+Open **Settings**, choose **Add Child**, and enter a nickname. Tap each day’s
+menu to select any combination of Gym, Music, Spanish, and Art. Tap a selected
+special again to remove it. The weekday list shows an emoji for each of the four
+specials. Previously entered specials stay on the child’s schedule and can be
+removed from the menu. Tap a child to edit their specials or swipe left on their
+row to remove the profile. Bearfeed keeps profiles and widget preferences on this device.
 
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
 **Bearfeed**. Small shows the date, entrée, and cycle day. Medium also shows
-the specials that fit, with a count for any remaining children. Tap either
-widget to open its date details.
+the specials that fit, with a count for any remaining children. Both sizes show
+the bear doing one of the displayed day’s specials when a matching illustration
+is available. The choice varies by date when several illustrated specials are
+scheduled. Tap either widget to open its date details.
 
 By default the widget advances at 3:00 p.m. Eastern and skips ahead on weekends
 and school breaks, following Osborn’s published schedule. Change the time under

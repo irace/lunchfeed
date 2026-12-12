@@ -124,6 +124,7 @@ private struct ChildEditor: View {
     @Environment(\.dismiss) private var dismiss
     let isNew: Bool
     let save: (ChildProfile) throws -> Void
+    private let legacySpecials: [Int: [SchoolSpecial]]
     @State var child: ChildProfile
     @State private var saveFailed = false
 
@@ -131,6 +132,7 @@ private struct ChildEditor: View {
         _child = State(initialValue: child)
         self.isNew = isNew
         self.save = save
+        legacySpecials = child.specials.mapValues { $0.filter { !SchoolSpecial.choices.contains($0) } }
     }
 
     var body: some View {
@@ -141,12 +143,7 @@ private struct ChildEditor: View {
 
                 Section("Specials") {
                     ForEach(CycleDay.allCases) { day in
-                        TextField("Day \(day.rawValue)", text: Binding {
-                            child.specials[day.rawValue, default: ""]
-                        } set: {
-                            child.specials[day.rawValue] = $0
-                        })
-                        .textInputAutocapitalization(.words)
+                        specialsMenu(for: day)
                     }
                 }
             }
@@ -169,11 +166,47 @@ private struct ChildEditor: View {
         }
     }
 
+    private func specialsMenu(for day: CycleDay) -> some View {
+        let choices = SchoolSpecial.choices + (legacySpecials[day.rawValue] ?? [])
+        let selected = child.specials[day.rawValue] ?? []
+        return Menu {
+            ForEach(choices) { special in
+                Toggle(special.decoratedName, isOn: Binding {
+                    child.specials[day.rawValue]?.contains(special) ?? false
+                } set: { enabled in
+                    var selections = Set(child.specials[day.rawValue] ?? [])
+                    if enabled { selections.insert(special) } else { selections.remove(special) }
+                    child.specials[day.rawValue] = choices.filter(selections.contains)
+                })
+                .menuActionDismissBehavior(.disabled)
+            }
+        } label: {
+            LabeledContent {
+                HStack(spacing: 6) {
+                    if selected.isEmpty {
+                        Text("None")
+                    } else {
+                        Text(selected.map(\.name).joined(separator: ", "))
+                            .multilineTextAlignment(.trailing)
+                    }
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(.secondary)
+            } label: {
+                Text("Day \(day.rawValue)")
+                    .foregroundStyle(.primary)
+            }
+        }
+        .menuOrder(.fixed)
+        .accessibilityIdentifier("specials-day-\(day.rawValue)")
+    }
+
     private func saveProfile() {
         var profile = child
         profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        profile.specials = profile.specials.mapValues { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.value.isEmpty }
+        profile.specials = profile.specials.filter { !$0.value.isEmpty }
         do {
             try save(profile)
             dismiss()

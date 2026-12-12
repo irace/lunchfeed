@@ -1,16 +1,70 @@
 import Foundation
 
+public enum SchoolSpecial: Hashable, Identifiable, Sendable, Codable {
+    case gym, music, spanish, art
+    case custom(String)
+
+    public static let choices: [Self] = [.gym, .music, .spanish, .art]
+
+    public var id: Self { self }
+
+    public var name: String {
+        switch self {
+        case .gym: "Gym"
+        case .music: "Music"
+        case .spanish: "Spanish"
+        case .art: "Art"
+        case .custom(let name): name
+        }
+    }
+
+    fileprivate init?(name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return nil }
+        self = Self.choices.first { $0.name.caseInsensitiveCompare(name) == .orderedSame } ?? .custom(name)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        guard let special = Self(name: try value.decode(String.self)) else {
+            throw DecodingError.dataCorruptedError(in: value, debugDescription: "Expected a special’s name.")
+        }
+        self = special
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var value = encoder.singleValueContainer()
+        try value.encode(name)
+    }
+}
+
 public struct ChildProfile: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var name = ""
-    public var specials: [Int: String] = [:]
+    public var specials: [Int: [SchoolSpecial]] = [:]
 
     public init() {}
 
-    public func special(on day: CycleDay) -> String? {
-        guard let value = specials[day.rawValue]?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !value.isEmpty else { return nil }
-        return value
+    private enum CodingKeys: String, CodingKey { case id, name, specials }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        if let selections = try? values.decode([Int: [SchoolSpecial]].self, forKey: .specials) {
+            specials = selections
+        } else {
+            let previous = try values.decode([Int: String].self, forKey: .specials)
+            specials = previous.compactMapValues { label in
+                guard let original = SchoolSpecial(name: label) else { return nil }
+                let parts = label.components(separatedBy: CharacterSet(charactersIn: ",/&+").union(.newlines))
+                let choices = parts.compactMap(SchoolSpecial.init(name:))
+                if choices.count == parts.count && choices.allSatisfy(SchoolSpecial.choices.contains) {
+                    return SchoolSpecial.choices.filter(choices.contains)
+                }
+                return [original]
+            }
+        }
     }
 }
 
@@ -30,7 +84,9 @@ public struct FamilySettings: Codable, Equatable, Sendable {
 public struct ChildSpecial: Equatable, Identifiable, Sendable {
     public let id: UUID
     public let name: String
-    public let special: String
+    public let activities: [SchoolSpecial]
+
+    public var activityNames: String { activities.map(\.name).joined(separator: ", ") }
 }
 
 public struct CalendarDay: Equatable, Sendable {
@@ -61,6 +117,13 @@ public struct CalendarDay: Equatable, Sendable {
     public let lunch: LunchStatus
     public let schedule: ScheduleStatus
     public let specials: [ChildSpecial]
+
+    public var widgetSpecial: SchoolSpecial? {
+        let scheduled = Set(specials.flatMap(\.activities))
+        let choices = SchoolSpecial.choices.filter(scheduled.contains)
+        guard !choices.isEmpty else { return nil }
+        return choices[(date.day - 1) % choices.count]
+    }
 }
 
 public struct CalendarContent: Equatable, Sendable {
@@ -100,11 +163,10 @@ public struct CalendarContent: Equatable, Sendable {
             scheduleStatus = .unavailable
         }
 
-        let specials = scheduleStatus.day.map { cycle in
+        let specials: [ChildSpecial] = scheduleStatus.day.map { cycle in
             settings.children.compactMap { child in
-                child.special(on: cycle).map {
-                    ChildSpecial(id: child.id, name: child.name, special: $0)
-                }
+                guard let activities = child.specials[cycle.rawValue], !activities.isEmpty else { return nil }
+                return ChildSpecial(id: child.id, name: child.name, activities: activities)
             }
         } ?? []
         return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials)

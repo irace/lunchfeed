@@ -65,10 +65,11 @@ struct SchoolDayProvider: TimelineProvider {
             """.utf8))
         var settings = FamilySettings()
         settings.rolloverEnabled = false
-        settings.children = [("Sam", "Art"), ("Alex", "Music")].map { name, special in
+        let sampleSpecials: [(String, [SchoolSpecial])] = [("Sam", [.gym, .art]), ("Alex", [.music])]
+        settings.children = sampleSpecials.map { name, specials in
             var child = ChildProfile()
             child.name = name
-            child.specials[3] = special
+            child.specials[3] = specials
             return child
         }
         return SchoolDayEntry(date: date.start,
@@ -89,14 +90,14 @@ struct SchoolDayWidgetView: View {
         Group {
             if family == .systemSmall {
                 VStack(alignment: .leading, spacing: 4) {
-                    masthead(bearSize: 40)
+                    masthead(bearSize: 44)
                     Spacer(minLength: 0)
                     lunch
                     schedule
                 }
             } else {
                 VStack(alignment: .leading, spacing: 5) {
-                    masthead(bearSize: 35)
+                    masthead(bearSize: 40)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         lunch
@@ -134,12 +135,22 @@ struct SchoolDayWidgetView: View {
             .accessibilityElement(children: .combine)
 
             Spacer(minLength: 0)
-            Image(.bear)
+            bearImage
                 .resizable()
                 .widgetAccentedRenderingMode(.desaturated)
                 .scaledToFit()
                 .frame(width: bearSize, height: bearSize)
                 .accessibilityHidden(true)
+        }
+    }
+
+    private var bearImage: Image {
+        switch day.widgetSpecial {
+        case .gym?: Image(.bearGym)
+        case .music?: Image(.bearMusic)
+        case .spanish?: Image(.bearSpanish)
+        case .art?: Image(.bearArt)
+        case .custom?, nil: Image(.bear)
         }
     }
 
@@ -180,7 +191,7 @@ struct SchoolDayWidgetView: View {
     private func specialRows(count: Int, gap: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: gap) {
             ForEach(day.specials.prefix(count)) { special in
-                Text("\(special.name) · \(special.special)")
+                Text("\(special.name) · \(special.activityNames)")
                     .lineLimit(1)
                     .frame(height: specialRowHeight)
                     .privacySensitive()
