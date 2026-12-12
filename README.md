@@ -4,6 +4,9 @@ Lunchfeed fetches the public Rye City School District elementary lunch menu,
 uses local OCR plus free OpenRouter text models to turn the calendar into
 structured data, and publishes static JSON and iCalendar files for Home Assistant.
 
+**Bearfeed** is the native iOS 27 app for Osborn’s calendar, lunch menu, and
+family specials. See the [Bearfeed guide](ios/README.md) for usage and Xcode setup.
+
 The district publishes the menu as an image. Lunchfeed runs local Tesseract OCR
 on separately labeled calendar cells, then sends only the resulting text to the
 free model. This prevents blank calendar cells from shifting neighboring dates.

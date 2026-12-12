@@ -3,3 +3,9 @@ node_modules/
 .DS_Store
 tmp/
 *.traineddata
+
+# Local Xcode and Swift Package Manager state
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/

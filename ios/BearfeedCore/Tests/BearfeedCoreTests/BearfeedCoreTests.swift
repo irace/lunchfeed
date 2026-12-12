@@ -1,0 +1,184 @@
+import BearfeedCore
+import Foundation
+import Testing
+
+private func date(_ id: String) -> SchoolDate { SchoolDate(id: id)! }
+
+private let december = """
+    {"school":"Osborn","month":"2026-12","days":{
+      "2026-12-18":{"title":"Pizza","sides":["Salad"],"alt":"Bagel","notes":["Half day"]},
+      "2026-12-21":{"title":"Pasta","sides":[],"alt":"","notes":[]}
+    }}
+    """
+private let scheduleFixture = """
+    BEGIN:VCALENDAR
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20261218
+    SUMMARY:Day 5
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20261221
+    SUMMARY:Da
+     y 6
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20270104
+    SUMMARY:Day 1
+    END:VEVENT
+    END:VCALENDAR
+    """
+private let scheduleData = Data(scheduleFixture.replacingOccurrences(of: "\n", with: "\r\n").utf8)
+
+private func content() throws -> CalendarContent {
+    CalendarContent(menu: try LunchMenu.parse(Data(december.utf8)), schedule: try DaySchedule.parse(scheduleData))
+}
+
+@Test func feedDecodingAndMissingData() throws {
+    let rolling = """
+        {"school":"Osborn","months":[\(december),{"school":"Osborn","month":"2027-01","days":{}}]}
+        """
+    let menu = try LunchMenu.parse(Data(rolling.utf8))
+    let schedule = try DaySchedule.parse(scheduleData)
+    let calendar = CalendarContent(menu: menu, schedule: schedule)
+    let settings = FamilySettings()
+    let pizza = calendar.day(date("2026-12-18"), settings: settings)
+
+    #expect(menu.publishedMonths == ["2026-12", "2027-01"])
+    #expect(pizza.lunch.lunch?.title == "Pizza")
+    #expect(pizza.lunch.lunch?.sides == ["Salad"])
+    #expect(pizza.lunch.lunch?.alt == "Bagel")
+    #expect(pizza.lunch.lunch?.notes == ["Half day"])
+    #expect(pizza.schedule.day == .five)
+    #expect(calendar.day(date("2026-12-19"), settings: settings).lunch == .notListed)
+    #expect(calendar.day(date("2026-12-19"), settings: settings).schedule == .unscheduled)
+    #expect(calendar.day(date("2027-02-01"), settings: settings).lunch == .unpublished)
+    #expect(calendar.day(date("2027-02-01"), settings: settings).schedule == .unavailable)
+    #expect(calendar.lastMonth(from: date("2026-12-18")) == date("2027-01-01"))
+}
+
+@Test func rejectsMalformedOrWrongSchoolFeeds() {
+    #expect(throws: FeedError.self) {
+        try LunchMenu.parse(Data(december.replacingOccurrences(of: "Osborn", with: "Other School").utf8))
+    }
+    #expect(throws: FeedError.self) {
+        try LunchMenu.parse(Data(december.replacingOccurrences(of: "2026-12-21", with: "2027-01-21").utf8))
+    }
+    #expect(throws: FeedError.self) {
+        try DaySchedule.parse(Data(scheduleFixture.replacingOccurrences(of: "Day 5", with: "Day 7").utf8))
+    }
+    #expect(throws: FeedError.self) {
+        try DaySchedule.parse(Data("BEGIN:VCALENDAR\nEND:VCALENDAR".utf8))
+    }
+}
+
+@Test func perChildSpecialsFollowCycleDay() throws {
+    var sam = ChildProfile()
+    sam.name = "Sam"
+    sam.specials = [5: "Art ", 6: "Library"]
+    var alex = ChildProfile()
+    alex.name = "Alex"
+    alex.specials = [5: "Music", 6: " "]
+    var settings = FamilySettings()
+    settings.children = [sam, alex]
+
+    let calendar = try content()
+    #expect(calendar.day(date("2026-12-18"), settings: settings).specials.map(\.special) == ["Art", "Music"])
+    #expect(calendar.day(date("2026-12-21"), settings: settings).specials.map(\.id) == [sam.id])
+    #expect(calendar.day(date("2026-12-19"), settings: settings).specials.isEmpty)
+}
+
+@Test func nextSchoolDaySkipsWeekendsAndBreaks() throws {
+    let calendar = try content()
+    var settings = FamilySettings()
+    let friday = date("2026-12-18")
+    let saturday = date("2026-12-19")
+    let monday = date("2026-12-21")
+    let january = date("2027-01-04")
+
+    #expect(calendar.widgetDay(at: friday.time(hour: 14, minute: 59), settings: settings).day.date == friday)
+    #expect(calendar.widgetDay(at: settings.cutoff(on: friday), settings: settings).day.date == monday)
+    #expect(calendar.widgetDay(at: saturday.start, settings: settings).day.date == monday)
+    let next = calendar.widgetDay(at: settings.cutoff(on: monday), settings: settings)
+    #expect(next.day.date == january)
+    #expect(next.day.lunch == .unpublished)
+    #expect(next.day.schedule.day == .one)
+    #expect(calendar.widgetDay(at: date("2027-01-05").start, settings: settings).period == .noUpcomingDay)
+    #expect(calendar.widgetDay(at: settings.cutoff(on: january), settings: settings).day.date == january)
+    #expect(CalendarContent().widgetDay(at: friday.start, settings: settings).period == .noUpcomingDay)
+
+    settings.cutoffHour = 17
+    #expect(calendar.widgetDay(at: friday.time(hour: 16, minute: 0), settings: settings).day.date == friday)
+    settings.rolloverEnabled = false
+    #expect(calendar.widgetDay(at: saturday.start, settings: settings).day.date == saturday)
+}
+
+@Test func transitionsUseEasternCivilDates() throws {
+    let calendar = try content()
+    let friday = date("2026-12-18")
+    let monday = date("2026-12-21")
+    var settings = FamilySettings()
+    let timeline = calendar.widgetTransitions(from: friday.start, settings: settings)
+    #expect(timeline.map(\.date) == [friday.start, settings.cutoff(on: friday), monday.start, settings.cutoff(on: monday)])
+    #expect(timeline.map(\.content.period) == [.today, .nextSchoolDay, .today, .nextSchoolDay])
+
+    let springForward = date("2027-03-14")
+    let fallBack = date("2027-11-07")
+    #expect(springForward.addingDays(1).start.timeIntervalSince(springForward.start) == 23 * 3600)
+    #expect(fallBack.addingDays(1).start.timeIntervalSince(fallBack.start) == 25 * 3600)
+    #expect(springForward.time(hour: 15, minute: 0).timeIntervalSince(springForward.start) == 14 * 3600)
+    #expect(fallBack.time(hour: 15, minute: 0).timeIntervalSince(fallBack.start) == 16 * 3600)
+
+    settings.rolloverEnabled = false
+    let daily = calendar.widgetTransitions(from: springForward.start, settings: settings, days: 3)
+    #expect(daily.map(\.date) == (0...2).map { springForward.addingDays($0).start })
+}
+
+@Test func monthBoundariesAndWidgetLinks() {
+    let leapDay = date("2028-02-29")
+    #expect(leapDay.monthDates.count == 29)
+    #expect(leapDay.monthDates.first?.id == "2028-02-01")
+    #expect(leapDay.monthDates.last == leapDay)
+    #expect(leapDay.addingMonths(1).id == "2028-03-01")
+    #expect(SchoolDate(id: "2027-02-29") == nil)
+    #expect(SchoolDate(widgetURL: leapDay.widgetURL) == leapDay)
+    #expect(SchoolDate(widgetURL: URL(string: "bearfeed://settings/2028-02-29")!) == nil)
+}
+
+@Test func cacheSurvivesIndependentFailuresAndSettingsPersist() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let online = FeedStore(directory: directory) { url in
+        if url.pathExtension == "ics" { return scheduleData }
+        return Data(december.utf8)
+    }
+    let first = await online.refresh(maxAge: 0)
+    #expect(!first.menuFailed && !first.scheduleFailed)
+    #expect(online.cached() == first.content)
+
+    let partiallyOnline = FeedStore(directory: directory) { url in
+        if url.pathExtension == "ics" {
+            return Data(scheduleFixture.replacingOccurrences(of: "Day 5", with: "Day 4").utf8)
+        }
+        return Data("<html>Temporarily unavailable</html>".utf8)
+    }
+    let second = await partiallyOnline.refresh(maxAge: 0)
+    #expect(second.menuFailed && !second.scheduleFailed)
+    #expect(second.content.menu == first.content.menu)
+    #expect(second.content.schedule?.days["2026-12-18"] == .four)
+
+    let offline = FeedStore(directory: directory) { _ in throw URLError(.notConnectedToInternet) }
+    let third = await offline.refresh(maxAge: 0)
+    #expect(third.menuFailed && third.scheduleFailed)
+    #expect(third.content == second.content)
+    let freshCache = await offline.refresh(maxAge: 300)
+    #expect(!freshCache.menuFailed && !freshCache.scheduleFailed)
+
+    var family = FamilySettings()
+    var child = ChildProfile()
+    child.name = "Sam"
+    child.specials[5] = "Music"
+    family.children = [child]
+    family.rolloverEnabled = false
+    try online.save(settings: family)
+    #expect(offline.settings() == family)
+}

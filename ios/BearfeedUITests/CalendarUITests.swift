@@ -1,0 +1,63 @@
+import XCTest
+
+final class CalendarUITests: XCTestCase {
+    @MainActor
+    func testCalendarAndFamilySettings() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launch()
+
+        XCTAssertTrue(app.navigationBars["Bearfeed"].waitForExistence(timeout: 10))
+        if app.buttons["Calendar List"].exists {
+            app.buttons["Calendar List"].tap()
+        }
+        app.buttons["Month Grid"].tap()
+        XCTAssertTrue(app.buttons["Next Month"].waitForExistence(timeout: 5))
+        app.buttons["Calendar List"].tap()
+        XCTAssertTrue(app.buttons["Month Grid"].exists)
+
+        app.buttons["Settings"].tap()
+        addChild("Sam", special: "Art", in: app)
+        addChild("Alex", special: "Music", in: app)
+        let rollover = app.switches["Show next school day"]
+        XCTAssertTrue(rollover.exists)
+        rollover.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertEqual(rollover.value as? String, "0")
+        app.navigationBars["Settings"].buttons["Done"].tap()
+
+        app.buttons["Today"].tap()
+        let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        meal.tap()
+        XCTAssertTrue(app.navigationBars["School Day"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Art")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch.exists)
+
+        app.terminate()
+        app.launchEnvironment["BEARFEED_TEST_OFFLINE"] = "1"
+        app.launch()
+        app.buttons["Today"].tap()
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        app.buttons["Settings"].tap()
+        XCTAssertEqual(app.switches["Show next school day"].value as? String, "0")
+        XCTAssertTrue(app.buttons["Alex"].exists)
+        app.buttons["Sam"].tap()
+        XCTAssertEqual(app.textFields["Nickname"].value as? String, "Sam")
+        XCTAssertEqual(app.textFields["Day 1"].value as? String, "Art")
+    }
+
+    @MainActor
+    private func addChild(_ name: String, special: String, in app: XCUIApplication) {
+        app.buttons["Add Child"].tap()
+        let nickname = app.textFields["Nickname"]
+        XCTAssertTrue(nickname.waitForExistence(timeout: 5))
+        nickname.tap()
+        nickname.typeText(name)
+        let firstDay = app.textFields["Day 1"]
+        firstDay.tap()
+        firstDay.typeText(special)
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5))
+    }
+}
