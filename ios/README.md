@@ -23,8 +23,8 @@ on their row to remove it.
 
 Under **Favorite Meals**, add as many names or phrases as you like for each
 child. For example, “Pizza” matches “Cheese Pizza” regardless of capitalization.
-Matches in the entrée or alternative get a star and the child’s name in the
-weekday list and day details. Swipe left on a favorite to remove it. Bearfeed
+Matches in the entrée or alternative get a gold-tinted row with stars in the
+weekday list. Swipe left on a favorite to remove it. Bearfeed
 keeps profiles and widget preferences on this device.
 
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and

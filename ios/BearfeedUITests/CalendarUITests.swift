@@ -28,13 +28,15 @@ final class CalendarUITests: XCTestCase {
 
         let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
-        XCTAssertTrue(meal.label.contains("Favorite for Sam"))
+        XCTAssertEqual(meal.value as? String, "Favorite meal")
+        XCTAssertFalse(meal.label.contains("Favorite for"))
         meal.tap()
-        XCTAssertTrue(app.staticTexts["Favorite for Sam"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.scrollViews["school-day-details"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Favorite for Sam"].exists)
         app.terminate()
         app.launch()
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
-        XCTAssertTrue(meal.label.contains("Favorite for Sam"))
+        XCTAssertEqual(meal.value as? String, "Favorite meal")
 
         app.buttons["Settings"].tap()
         app.buttons["Sam"].tap()

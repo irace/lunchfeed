@@ -77,10 +77,6 @@ struct DayDetail: View {
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
 
-                if !day.favoriteChildren.isEmpty {
-                    FavoriteMealLabel(names: day.favoriteChildren)
-                }
-
                 if !lunch.sides.isEmpty {
                     menuDetail("Sides", value: lunch.sides.joined(separator: ", "))
                 }

@@ -204,6 +204,7 @@ struct CalendarScreen: View {
             }
         }
         .accessibilityIdentifier("school-day-\(date.id)")
+        .accessibilityValue(day.favoriteChildren.isEmpty ? Text("") : Text("Favorite meal"))
     }
 
     private func weekDivider(for monday: SchoolDate) -> some View {
@@ -233,6 +234,7 @@ private struct DayRow: View {
     let day: CalendarDay
     let isToday: Bool
 
+    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
     private var isMuted: Bool { day.lunch == .notListed && day.schedule.day == nil }
     private var highlightsToday: Bool { isToday && !isMuted }
@@ -263,10 +265,6 @@ private struct DayRow: View {
                     .font(day.lunch.lunch == nil ? .subheadline : .headline)
                     .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
 
-                if !day.favoriteChildren.isEmpty {
-                    FavoriteMealLabel(names: day.favoriteChildren)
-                }
-
                 ForEach(day.specials) { special in
                     let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
                     Text("\(special.name) · \(activities)")
@@ -278,9 +276,41 @@ private struct DayRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
-        .background(Color(uiColor: .secondarySystemGroupedBackground).opacity(isMuted ? 0.45 : 1),
-                    in: RoundedRectangle(cornerRadius: 15))
+        .background {
+            if day.favoriteChildren.isEmpty {
+                RoundedRectangle(cornerRadius: 15)
+                    .fill(Color(uiColor: .secondarySystemGroupedBackground).opacity(isMuted ? 0.45 : 1))
+            } else {
+                favoriteBackground
+            }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
+    }
+
+    private var favoriteBackground: some View {
+        let isDark = colorScheme == .dark
+        let starColor = isDark ? Color.bearGold.opacity(0.25) : Color(red: 0.69, green: 0.39, blue: 0.10).opacity(0.20)
+        return LinearGradient(
+            colors: [Color.bearGold.opacity(isDark ? 0.12 : 0.28), Color.bearGold.opacity(isDark ? 0.29 : 0.53)],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+        .background(Color(uiColor: .secondarySystemGroupedBackground))
+        .overlay(alignment: .trailing) {
+            ZStack(alignment: .trailing) {
+                Image(systemName: "star.fill")
+                    .font(.system(size: 76))
+                    .rotationEffect(.degrees(-16))
+                    .offset(x: 11, y: 9)
+                Image(systemName: "star.fill")
+                    .font(.system(size: 17))
+                    .rotationEffect(.degrees(12))
+                    .offset(x: -70, y: -15)
+            }
+            .foregroundStyle(starColor)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+        .accessibilityHidden(true)
     }
 }
