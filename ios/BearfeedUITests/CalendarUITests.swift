@@ -2,6 +2,34 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testUnpublishedMonthsAreHiddenUntilExpanded() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launch()
+
+        let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 10))
+        let unpublishedDay = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                                               "Day 4", "Menu not published")).firstMatch
+        let showMore = app.buttons["Show more months"]
+        let showFewer = app.buttons["Show fewer months"]
+        let list = app.scrollViews.firstMatch
+
+        for _ in 0..<8 where !showMore.isHittable { list.swipeUp() }
+        XCTAssertTrue(showMore.isHittable)
+        XCTAssertFalse(unpublishedDay.exists)
+        showMore.tap()
+        XCTAssertTrue(unpublishedDay.waitForExistence(timeout: 5))
+        XCTAssertTrue(unpublishedDay.isHittable)
+
+        for _ in 0..<8 where !showFewer.isHittable { list.swipeUp() }
+        XCTAssertTrue(showFewer.isHittable)
+        showFewer.tap()
+        XCTAssertFalse(unpublishedDay.exists)
+    }
+
+    @MainActor
     func testCalendarAndFamilySettings() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

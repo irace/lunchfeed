@@ -33,6 +33,7 @@ final class CalendarModel {
             let directory = group?.appending(path: "UITests").appending(path: id)
             let today = SchoolDate(.now).weekdayOnOrAfter
             let dayWithoutLunch = today.addingDays(1).weekdayOnOrAfter
+            let unpublishedDay = dayWithoutLunch.addingMonths(1).weekdayOnOrAfter
             let extraMonth = dayWithoutLunch.monthKey == today.monthKey
                 ? "" : #",{"school":"Osborn","month":"\#(dayWithoutLunch.monthKey)","days":{}}"#
             let offline = ProcessInfo.processInfo.environment["BEARFEED_TEST_OFFLINE"] == "1"
@@ -48,6 +49,10 @@ final class CalendarModel {
                         BEGIN:VEVENT
                         DTSTART;VALUE=DATE:\(dayWithoutLunch.id.replacingOccurrences(of: "-", with: ""))
                         SUMMARY:Day 6
+                        END:VEVENT
+                        BEGIN:VEVENT
+                        DTSTART;VALUE=DATE:\(unpublishedDay.id.replacingOccurrences(of: "-", with: ""))
+                        SUMMARY:Day 4
                         END:VEVENT
                         END:VCALENDAR
                         """.utf8)

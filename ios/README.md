@@ -7,9 +7,10 @@ If the school schedule includes a cycle day, the row stays at full brightness
 and shows the yellow day badge.
 Longer days open at half height. Scroll through the details or tap the handle
 to expand those days.
-Tap **Today** to scroll to the current date, or to Monday on weekends. Pull down
-to refresh. The list uses Eastern time and includes weekdays from the start of
-this month through the last month covered by either feed.
+The list uses Eastern time and defaults to months with published menus, starting
+with the current month. Tap **Show more months** at the end of the list to see
+weeks through the last month covered by either feed. Tap **Today** to return to
+today’s row when it’s visible. Pull down to refresh.
 
 ## Children and widgets
 

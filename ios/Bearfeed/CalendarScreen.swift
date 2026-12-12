@@ -19,18 +19,26 @@ struct CalendarScreen: View {
     @State private var model = CalendarModel()
     @State private var today = SchoolDate(.now)
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
+    @State private var showUnpublishedMonths = false
     @State private var sheet: Sheet?
     @State private var presentationHeight: CGFloat = 0
 
-    private var firstWeekday: SchoolDate { today.firstOfMonth.weekdayOnOrAfter }
+    private var publishedMonths: Set<String> { model.content.menu?.publishedMonths ?? [] }
+    private var scrollAnimation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.4) }
 
-    private var weekdays: [SchoolDate] {
+    private var months: [SchoolDate] {
         let lastMonth = max(model.content.lastMonth(from: today), today.weekdayOnOrAfter.firstOfMonth)
         var months = [today.firstOfMonth]
         while let last = months.last, last < lastMonth {
             months.append(last.addingMonths(1))
         }
-        return months.flatMap(\.monthDates).filter(\.isWeekday)
+        return months
+    }
+
+    private var visibleDates: [SchoolDate] {
+        let published = publishedMonths
+        return months.filter { showUnpublishedMonths || published.contains($0.monthKey) }
+            .flatMap(\.monthDates).filter(\.isWeekday)
     }
 
     var body: some View {
@@ -53,9 +61,7 @@ struct CalendarScreen: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Today") {
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
-                            reveal(today)
-                        }
+                        withAnimation(scrollAnimation) { reveal(today) }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -136,17 +142,40 @@ struct CalendarScreen: View {
     }
 
     private var schoolDays: some View {
-        ScrollView {
+        let dates = visibleDates
+        let published = publishedMonths
+        let hasFeedStatus = model.content.menu != nil || model.content.schedule != nil
+            || model.menuFailed || model.scheduleFailed
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
-                ForEach(weekdays) { date in
+                ForEach(Array(dates.enumerated()), id: \.element) { index, date in
                     VStack(alignment: .leading, spacing: 8) {
                         let monday = date.mondayOfWeek
-                        if date == monday || date == firstWeekday {
+                        if index == 0 || dates[index - 1].mondayOfWeek != monday {
                             weekDivider(for: monday)
                         }
                         schoolDayRow(for: date)
                     }
                     .id(date)
+                }
+                if hasFeedStatus, let firstUnpublished = months.first(where: { !published.contains($0.monthKey) }) {
+                    if dates.isEmpty {
+                        Text("No published menus for these dates.")
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
+                    Button(showUnpublishedMonths ? "Show fewer months" : "Show more months",
+                           systemImage: showUnpublishedMonths ? "chevron.up" : "chevron.down") {
+                        withAnimation(scrollAnimation) {
+                            showUnpublishedMonths.toggle()
+                            if showUnpublishedMonths {
+                                reveal(dates.isEmpty ? today : firstUnpublished)
+                            }
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
                 }
             }
             .scrollTargetLayout()
@@ -157,7 +186,9 @@ struct CalendarScreen: View {
         .contentMargins(.vertical, 8, for: .scrollContent)
         .defaultScrollAnchor(.top)
         .scrollPosition($listPosition, anchor: .top)
-        .onAppear { reveal(today) }
+        .onChange(of: dates.isEmpty, initial: true) { _, empty in
+            if !empty && !showUnpublishedMonths { reveal(today) }
+        }
         .refreshable { await model.refresh(force: true) }
     }
 
@@ -191,7 +222,9 @@ struct CalendarScreen: View {
     }
 
     private func reveal(_ date: SchoolDate) {
-        let target = min(max(date.weekdayOnOrAfter, firstWeekday), weekdays.last ?? firstWeekday)
+        let dates = visibleDates
+        let weekday = date.weekdayOnOrAfter
+        guard let target = dates.first(where: { $0 >= weekday }) ?? dates.last else { return }
         listPosition.scrollTo(id: target, anchor: .top)
     }
 }
