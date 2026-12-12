@@ -18,9 +18,14 @@ Open **Settings**, choose **Add Child**, and enter a nickname. Tap each day’s
 menu to select any combination of Gym, Music, Spanish, Art, and Library. Tap a
 selected special again to remove it. The weekday list shows an emoji for each
 of these specials. Previously entered specials stay on the child’s schedule and
-can be removed from the menu. Tap a child to edit their specials or swipe left
-on their row to remove the profile. Bearfeed keeps profiles and widget
-preferences on this device.
+can be removed from the menu. Tap a child to edit their profile or swipe left
+on their row to remove it.
+
+Under **Favorite Meals**, add as many names or phrases as you like for each
+child. For example, “Pizza” matches “Cheese Pizza” regardless of capitalization.
+Matches in the entrée or alternative get a star and the child’s name in the
+weekday list and day details. Swipe left on a favorite to remove it. Bearfeed
+keeps profiles and widget preferences on this device.
 
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
 **Bearfeed**. Small shows the date, entrée, and cycle day. Medium adds the

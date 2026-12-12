@@ -43,15 +43,17 @@ public struct ChildProfile: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var name = ""
     public var specials: [Int: [SchoolSpecial]] = [:]
+    public var favoriteMeals: [String] = []
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case id, name, specials }
+    private enum CodingKeys: String, CodingKey { case id, name, specials, favoriteMeals }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
         name = try values.decode(String.self, forKey: .name)
+        favoriteMeals = try values.decodeIfPresent([String].self, forKey: .favoriteMeals) ?? []
         if let selections = try? values.decode([Int: [SchoolSpecial]].self, forKey: .specials) {
             specials = selections
         } else {
@@ -65,6 +67,14 @@ public struct ChildProfile: Codable, Equatable, Identifiable, Sendable {
                 }
                 return [original]
             }
+        }
+    }
+
+    fileprivate func likes(_ lunch: Lunch) -> Bool {
+        favoriteMeals.contains { favorite in
+            let phrase = favorite.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !phrase.isEmpty && (lunch.title.localizedStandardContains(phrase) ||
+                                       lunch.alt.localizedStandardContains(phrase))
         }
     }
 }
@@ -118,6 +128,7 @@ public struct CalendarDay: Equatable, Sendable {
     public let lunch: LunchStatus
     public let schedule: ScheduleStatus
     public let specials: [ChildSpecial]
+    public let favoriteChildren: [String]
 
     public var widgetSpecial: SchoolSpecial? {
         let scheduled = Set(specials.flatMap(\.activities))
@@ -170,7 +181,11 @@ public struct CalendarContent: Equatable, Sendable {
                 return ChildSpecial(id: child.id, name: child.name, activities: activities)
             }
         } ?? []
-        return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials)
+        let favoriteChildren = lunchStatus.lunch.map { lunch in
+            settings.children.filter { $0.likes(lunch) }.map(\.name)
+        } ?? []
+        return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials,
+                           favoriteChildren: favoriteChildren)
     }
 
     public func widgetDay(at now: Date, settings: FamilySettings) -> WidgetDay {

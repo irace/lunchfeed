@@ -263,6 +263,10 @@ private struct DayRow: View {
                     .font(day.lunch.lunch == nil ? .subheadline : .headline)
                     .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
 
+                if !day.favoriteChildren.isEmpty {
+                    FavoriteMealLabel(names: day.favoriteChildren)
+                }
+
                 ForEach(day.specials) { special in
                     let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
                     Text("\(special.name) · \(activities)")

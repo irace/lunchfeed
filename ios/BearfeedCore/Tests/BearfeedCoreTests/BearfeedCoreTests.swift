@@ -92,6 +92,27 @@ private func content() throws -> CalendarContent {
     #expect(calendar.day(date("2026-12-19"), settings: settings).specials.isEmpty)
 }
 
+@Test func perChildFavoriteMealsMatchEntreesAndAlternatives() throws {
+    var sam = ChildProfile()
+    sam.name = "Sam"
+    sam.favoriteMeals = [" PIZZA ", "pásta", "pizza"]
+    var alex = ChildProfile()
+    alex.name = "Alex"
+    alex.favoriteMeals = ["bage", "  "]
+    var jordan = ChildProfile()
+    jordan.name = "Jordan"
+    jordan.favoriteMeals = ["Salad", "Half day", ""]
+    var settings = FamilySettings()
+    settings.children = [sam, alex, jordan]
+
+    let calendar = try content()
+    #expect(calendar.day(date("2026-12-18"), settings: settings).favoriteChildren == ["Sam", "Alex"])
+    #expect(calendar.day(date("2026-12-21"), settings: settings).favoriteChildren == ["Sam"])
+    #expect(calendar.day(date("2026-12-19"), settings: settings).favoriteChildren.isEmpty)
+    #expect(calendar.day(date("2027-01-04"), settings: settings).favoriteChildren.isEmpty)
+    #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
+}
+
 @Test func migratesExistingSpecialsAndPreservesCustomLabels() throws {
     let id = UUID()
     let previous = """
@@ -114,6 +135,7 @@ private func content() throws -> CalendarContent {
         """
     let existing = try decoder.decode(ChildProfile.self, from: Data(priorSelections.utf8))
     #expect(existing.specials == [1: [.art, .library]])
+    #expect(existing.favoriteMeals.isEmpty)
 }
 
 @Test func nextSchoolDaySkipsWeekendsAndBreaks() throws {

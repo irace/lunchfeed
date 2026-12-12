@@ -29,6 +29,19 @@ struct CycleLabel: View {
     }
 }
 
+struct FavoriteMealLabel: View {
+    let names: [String]
+
+    var body: some View {
+        Label("Favorite for \(names.formatted(.list(type: .and)))", systemImage: "star.fill")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.bearForest)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.bearGold, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
 extension SchoolSpecial {
     var decoratedName: String {
         switch self {

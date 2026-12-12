@@ -2,6 +2,50 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testFavoriteMealsAreSavedAndHighlightMatches() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launch()
+
+        app.buttons["Settings"].tap()
+        app.buttons["Add Child"].tap()
+        let nickname = app.textFields["Nickname"]
+        XCTAssertTrue(nickname.waitForExistence(timeout: 5))
+        nickname.tap()
+        nickname.typeText("Sam")
+
+        let favorite = app.textFields["Add a favorite meal"]
+        let editor = app.collectionViews.firstMatch
+        for _ in 0..<4 where !favorite.isHittable { editor.swipeUp() }
+        favorite.tap()
+        favorite.typeText("Pizza")
+        app.buttons["Add Favorite"].tap()
+        favorite.tap()
+        favorite.typeText("Cheese")
+        app.buttons["Save"].tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
+
+        let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.label.contains("Favorite for Sam"))
+        meal.tap()
+        XCTAssertTrue(app.staticTexts["Favorite for Sam"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.label.contains("Favorite for Sam"))
+
+        app.buttons["Settings"].tap()
+        app.buttons["Sam"].tap()
+        let pizza = app.staticTexts["Pizza"]
+        let cheese = app.staticTexts["Cheese"]
+        for _ in 0..<4 where !cheese.isHittable { editor.swipeUp() }
+        XCTAssertTrue(pizza.isHittable)
+        XCTAssertTrue(cheese.isHittable)
+    }
+
+    @MainActor
     func testUnpublishedMonthsAreHiddenUntilExpanded() {
         continueAfterFailure = false
         let app = XCUIApplication()

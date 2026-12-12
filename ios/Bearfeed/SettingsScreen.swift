@@ -15,7 +15,7 @@ struct SettingsScreen: View {
                 Section {
                     HStack(spacing: 12) {
                         BearMascot().frame(width: 58, height: 54)
-                        Text("Add each child’s specials for Osborn’s six-day rotation.")
+                        Text("Set each child’s specials and favorite meals.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -79,7 +79,7 @@ struct SettingsScreen: View {
                     update { $0.children.removeAll { $0.id == child.id } }
                 }
             } message: { child in
-                Text("Remove \(child.name) and their specials?")
+                Text("Remove \(child.name) and their settings?")
             }
             .alert("Couldn’t Save Settings", isPresented: $saveFailed) {
                 Button("OK", role: .cancel) {}
@@ -126,6 +126,7 @@ private struct ChildEditor: View {
     let save: (ChildProfile) throws -> Void
     private let legacySpecials: [Int: [SchoolSpecial]]
     @State var child: ChildProfile
+    @State private var favoriteDraft = ""
     @State private var saveFailed = false
 
     init(child: ChildProfile, isNew: Bool, save: @escaping (ChildProfile) throws -> Void) {
@@ -145,6 +146,25 @@ private struct ChildEditor: View {
                     ForEach(CycleDay.allCases) { day in
                         specialsMenu(for: day)
                     }
+                }
+                Section {
+                    ForEach(child.favoriteMeals, id: \.self) { favorite in
+                        Text(favorite)
+                    }
+                    .onDelete { child.favoriteMeals.remove(atOffsets: $0) }
+
+                    HStack {
+                        TextField("Add a favorite meal", text: $favoriteDraft)
+                            .onSubmit(addFavorite)
+                        Button("Add Favorite", systemImage: "plus.circle.fill", action: addFavorite)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .disabled(newFavorite == nil)
+                    }
+                } header: {
+                    Text("Favorite Meals")
+                } footer: {
+                    Text("Enter a meal name or part of one, like Pizza. Matches can come from the main meal or the alternative.")
                 }
             }
             .navigationTitle(isNew ? "Add Child" : "Edit Child")
@@ -203,10 +223,25 @@ private struct ChildEditor: View {
         .accessibilityIdentifier("specials-day-\(day.rawValue)")
     }
 
+    private var newFavorite: String? {
+        let phrase = favoriteDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !phrase.isEmpty, !child.favoriteMeals.contains(where: {
+            $0.compare(phrase, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }) else { return nil }
+        return phrase
+    }
+
+    private func addFavorite() {
+        guard let newFavorite else { return }
+        child.favoriteMeals.append(newFavorite)
+        favoriteDraft = ""
+    }
+
     private func saveProfile() {
         var profile = child
         profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
         profile.specials = profile.specials.filter { !$0.value.isEmpty }
+        if let newFavorite { profile.favoriteMeals.append(newFavorite) }
         do {
             try save(profile)
             dismiss()
