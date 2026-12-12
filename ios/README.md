@@ -1,7 +1,8 @@
 # Bearfeed for iOS
 
 Bearfeed shows Osborn Elementary’s lunch menu and six-day rotation in a weekday
-list with labeled week dividers. Tap a date for its full menu and specials.
+list with labeled week dividers. Tap a date to open its menu and specials in a
+half-height sheet. Scroll through the details or tap the handle to expand the sheet.
 Tap **Today** to scroll to the current date, or to Monday on weekends. Pull down
 to refresh. The list uses Eastern time and includes weekdays from the start of
 this month through the last month covered by either feed.

@@ -34,9 +34,19 @@ final class CalendarUITests: XCTestCase {
         app.buttons["Today"].tap()
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
         meal.tap()
-        XCTAssertTrue(app.navigationBars["School Day"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Art")).firstMatch.exists)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch.exists)
+        let closeDetails = app.buttons["Close"]
+        XCTAssertTrue(closeDetails.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(closeDetails.frame.midY, app.frame.height * 0.4)
+        let details = app.scrollViews["school-day-details"]
+        XCTAssertTrue(details.staticTexts["Grilled Cheese"].exists)
+        for value in ["Tomato Soup", "SunButter Sandwich", "Lunch is served early."] {
+            XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch.exists)
+        }
+        details.swipeUp()
+        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Art")).firstMatch.isHittable)
+        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Music")).firstMatch.isHittable)
+        closeDetails.tap()
+        XCTAssertTrue(meal.isHittable)
 
         app.terminate()
         app.launchEnvironment["BEARFEED_TEST_OFFLINE"] = "1"

@@ -52,7 +52,8 @@ final class CalendarModel {
                 }
                 return Data("""
                     {"school":"Osborn","month":"\(today.monthKey)",
-                     "days":{"\(today.id)":{"title":"Grilled Cheese","alt":"","sides":[],"notes":[]}}}
+                     "days":{"\(today.id)":{"title":"Grilled Cheese","alt":"SunButter Sandwich",
+                     "sides":["Tomato Soup"],"notes":["Lunch is served early."]}}}
                     """.utf8)
             }
         }
