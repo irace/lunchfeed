@@ -144,13 +144,7 @@ struct CalendarScreen: View {
                         if date == monday || date == firstWeekday {
                             weekDivider(for: monday)
                         }
-                        Button {
-                            sheet = .day(date)
-                        } label: {
-                            DayRow(day: model.content.day(date, settings: model.settings), isToday: date == today)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("school-day-\(date.id)")
+                        schoolDayRow(for: date)
                     }
                     .id(date)
                 }
@@ -165,6 +159,20 @@ struct CalendarScreen: View {
         .scrollPosition($listPosition, anchor: .top)
         .onAppear { reveal(today) }
         .refreshable { await model.refresh(force: true) }
+    }
+
+    private func schoolDayRow(for date: SchoolDate) -> some View {
+        let day = model.content.day(date, settings: model.settings)
+        let row = DayRow(day: day, isToday: date == today)
+        return Group {
+            if day.lunch == .notListed {
+                row
+            } else {
+                Button { sheet = .day(date) } label: { row }
+                    .buttonStyle(.plain)
+            }
+        }
+        .accessibilityIdentifier("school-day-\(date.id)")
     }
 
     private func weekDivider(for monday: SchoolDate) -> some View {
@@ -193,6 +201,8 @@ private struct DayRow: View {
     let isToday: Bool
 
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
+    private var isMuted: Bool { day.lunch == .notListed }
+    private var highlightsToday: Bool { isToday && !isMuted }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -205,15 +215,21 @@ private struct DayRow: View {
             .frame(minWidth: dateWidth)
             .padding(.vertical, 5)
             .background {
-                if isToday { RoundedRectangle(cornerRadius: 10).fill(Color.bearGold) }
+                if highlightsToday { RoundedRectangle(cornerRadius: 10).fill(Color.bearGold) }
             }
-            .foregroundStyle(isToday ? Color.bearForest : Color.primary)
+            .foregroundStyle(highlightsToday ? Color.bearForest : isMuted ? Color.secondary : Color.primary)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(day.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
 
             VStack(alignment: .leading, spacing: 5) {
                 if isToday { Text("Today").font(.caption.bold()).foregroundStyle(.secondary) }
-                if let cycle = day.schedule.day { CycleLabel(day: cycle) }
+                if let cycle = day.schedule.day {
+                    if isMuted {
+                        day.schedule.label.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    } else {
+                        CycleLabel(day: cycle)
+                    }
+                }
                 day.lunch.label
                     .font(day.lunch.lunch == nil ? .subheadline : .headline)
                     .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
@@ -225,14 +241,11 @@ private struct DayRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .padding(.top, 5)
-                .accessibilityHidden(true)
         }
         .padding(12)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 15))
+        .background(Color(uiColor: .secondarySystemGroupedBackground).opacity(isMuted ? 0.45 : 1),
+                    in: RoundedRectangle(cornerRadius: 15))
+        .contentShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
     }
 }

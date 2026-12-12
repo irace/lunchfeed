@@ -22,15 +22,17 @@ final class CalendarUITests: XCTestCase {
         app.buttons["Today"].tap()
         XCTAssertTrue(meal.isHittable)
 
-        let dayWithoutLunch = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
-                                                              "school-day-", "No lunch listed"))
+        let noLunch = NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS %@",
+                                  "school-day-", "No lunch listed")
+        XCTAssertEqual(app.buttons.matching(noLunch).count, 0)
+        let dayWithoutLunch = app.descendants(matching: .any).matching(noLunch)
             .allElementsBoundByIndex.first(where: \.isHittable)
         try XCTUnwrap(dayWithoutLunch).tap()
         let closeDetails = app.buttons["Close"]
+        XCTAssertFalse(closeDetails.exists)
+        meal.tap()
         XCTAssertTrue(closeDetails.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.scrollViews["school-day-details"].staticTexts["No lunch listed"].isHittable)
         let shortSheetCloseY = closeDetails.frame.midY
-        XCTAssertGreaterThan(shortSheetCloseY, app.frame.height * 0.65)
         closeDetails.tap()
 
         app.buttons["Settings"].tap()
@@ -47,7 +49,7 @@ final class CalendarUITests: XCTestCase {
         meal.tap()
         XCTAssertTrue(closeDetails.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(closeDetails.frame.midY, app.frame.height * 0.4)
-        XCTAssertLessThan(closeDetails.frame.midY, shortSheetCloseY - 80)
+        XCTAssertLessThan(closeDetails.frame.midY, shortSheetCloseY - 40)
         let details = app.scrollViews["school-day-details"]
         XCTAssertTrue(details.staticTexts["Grilled Cheese"].exists)
         for value in ["Tomato Soup", "SunButter Sandwich", "Lunch is served early."] {
