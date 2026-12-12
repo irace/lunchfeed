@@ -36,7 +36,7 @@ final class CalendarUITests: XCTestCase {
         closeDetails.tap()
 
         app.buttons["Settings"].tap()
-        addChild("Sam", specials: ["Gym", "Art"], in: app)
+        addChild("Sam", specials: ["Art", "Library"], in: app)
         addChild("Alex", specials: ["Music", "Spanish"], in: app)
         let rollover = app.switches["Show next school day"]
         XCTAssertTrue(rollover.exists)
@@ -46,7 +46,7 @@ final class CalendarUITests: XCTestCase {
 
         app.buttons["Today"].tap()
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
-        XCTAssertTrue(meal.label.contains("Gym, Art"))
+        XCTAssertTrue(meal.label.contains("Art, Library"))
         XCTAssertTrue(meal.label.contains("Music, Spanish"))
         meal.tap()
         XCTAssertTrue(closeDetails.waitForExistence(timeout: 5))
@@ -58,7 +58,7 @@ final class CalendarUITests: XCTestCase {
             XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch.exists)
         }
         details.swipeUp()
-        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Gym, Art")).firstMatch.isHittable)
+        XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Art, Library")).firstMatch.isHittable)
         XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Music, Spanish")).firstMatch.isHittable)
         closeDetails.tap()
         XCTAssertTrue(meal.isHittable)
@@ -75,7 +75,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertEqual(app.textFields["Nickname"].value as? String, "Sam")
         let saved = app.buttons["specials-day-1"]
         XCTAssertTrue(saved.exists)
-        XCTAssertTrue([saved.label, saved.value as? String ?? ""].joined().contains("Gym, Art"))
+        XCTAssertTrue([saved.label, saved.value as? String ?? ""].joined().contains("Art, Library"))
     }
 
     @MainActor

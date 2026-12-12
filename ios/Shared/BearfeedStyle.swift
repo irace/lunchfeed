@@ -36,6 +36,7 @@ extension SchoolSpecial {
         case .music: "🎵 \(name)"
         case .spanish: "💬 \(name)"
         case .art: "🎨 \(name)"
+        case .library: "📚 \(name)"
         case .custom: name
         }
     }

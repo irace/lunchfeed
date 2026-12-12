@@ -74,7 +74,7 @@ private func content() throws -> CalendarContent {
 @Test func perChildSpecialsFollowCycleDay() throws {
     var sam = ChildProfile()
     sam.name = "Sam"
-    sam.specials = [5: [.gym, .art], 6: [.custom("Library")]]
+    sam.specials = [5: [.gym, .art], 6: [.library]]
     var alex = ChildProfile()
     alex.name = "Alex"
     alex.specials = [5: [.music, .gym]]
@@ -87,7 +87,8 @@ private func content() throws -> CalendarContent {
     #expect(friday.widgetSpecial == .art)
     let monday = calendar.day(date("2026-12-21"), settings: settings)
     #expect(monday.specials.map(\.id) == [sam.id])
-    #expect(monday.widgetSpecial == nil)
+    #expect(monday.widgetSpecial == .library)
+    #expect(calendar.day(date("2027-01-04"), settings: settings).widgetSpecial == nil)
     #expect(calendar.day(date("2026-12-19"), settings: settings).specials.isEmpty)
 }
 
@@ -95,18 +96,24 @@ private func content() throws -> CalendarContent {
     let id = UUID()
     let previous = """
         {"children":[{"id":"\(id.uuidString)","name":"Sam",
-          "specials":{"1":" gym ","2":"Spanish / Art","3":"Library & Makerspace","4":"  "}}],
+          "specials":{"1":" gym ","2":"Spanish / Art","3":"Library & Makerspace","4":"  ","5":" library "}}],
           "rolloverEnabled":false,"cutoffHour":16,"cutoffMinute":15}
         """
     let decoder = JSONDecoder()
     let settings = try decoder.decode(FamilySettings.self, from: Data(previous.utf8))
     let child = try #require(settings.children.first)
     #expect(child.id == id)
-    #expect(child.specials == [1: [.gym], 2: [.spanish, .art], 3: [.custom("Library & Makerspace")]])
+    #expect(child.specials == [1: [.gym], 2: [.spanish, .art], 3: [.custom("Library & Makerspace")], 5: [.library]])
     #expect(!settings.rolloverEnabled)
     #expect(settings.cutoffHour == 16 && settings.cutoffMinute == 15)
     let updated = try JSONEncoder().encode(settings)
     #expect(try decoder.decode(FamilySettings.self, from: updated) == settings)
+
+    let priorSelections = """
+        {"id":"\(id.uuidString)","name":"Sam","specials":{"1":["Art","Library"]}}
+        """
+    let existing = try decoder.decode(ChildProfile.self, from: Data(priorSelections.utf8))
+    #expect(existing.specials == [1: [.art, .library]])
 }
 
 @Test func nextSchoolDaySkipsWeekendsAndBreaks() throws {

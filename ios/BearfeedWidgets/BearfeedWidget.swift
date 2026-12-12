@@ -150,6 +150,7 @@ struct SchoolDayWidgetView: View {
         case .music?: Image(.bearMusic)
         case .spanish?: Image(.bearSpanish)
         case .art?: Image(.bearArt)
+        case .library?: Image(.bearLibrary)
         case .custom?, nil: Image(.bear)
         }
     }

@@ -1,10 +1,10 @@
 import Foundation
 
 public enum SchoolSpecial: Hashable, Identifiable, Sendable, Codable {
-    case gym, music, spanish, art
+    case gym, music, spanish, art, library
     case custom(String)
 
-    public static let choices: [Self] = [.gym, .music, .spanish, .art]
+    public static let choices: [Self] = [.gym, .music, .spanish, .art, .library]
 
     public var id: Self { self }
 
@@ -14,6 +14,7 @@ public enum SchoolSpecial: Hashable, Identifiable, Sendable, Codable {
         case .music: "Music"
         case .spanish: "Spanish"
         case .art: "Art"
+        case .library: "Library"
         case .custom(let name): name
         }
     }
