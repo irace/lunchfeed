@@ -142,6 +142,7 @@ public struct CalendarDay: Equatable, Sendable {
     public let lunch: LunchStatus
     public let schedule: ScheduleStatus
     public let specials: [ChildSpecial]
+    public let showsChildNames: Bool
     public let favoriteChildren: [String]
 
     public var widgetSpecial: SchoolSpecial? {
@@ -199,6 +200,7 @@ public struct CalendarContent: Equatable, Sendable {
             settings.children.filter { $0.likes(lunch.title) || $0.likes(lunch.alt) }.map(\.name)
         } ?? []
         return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials,
+                           showsChildNames: settings.children.count > 1,
                            favoriteChildren: favoriteChildren)
     }
 

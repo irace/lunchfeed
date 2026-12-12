@@ -207,7 +207,9 @@ struct SchoolDayWidgetView: View {
     private func specialRows(count: Int, gap: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: gap) {
             ForEach(day.specials.prefix(count)) { special in
-                Text("\(special.name) · \(special.activityNames)")
+                let label = day.showsChildNames
+                    ? Text("\(special.name) · \(special.activityNames)") : Text(special.activityNames)
+                label
                     .lineLimit(1)
                     .frame(height: specialRowHeight)
                     .privacySensitive()

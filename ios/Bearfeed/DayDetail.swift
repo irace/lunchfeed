@@ -110,8 +110,14 @@ struct DayDetail: View {
                 .accessibilityAddTraits(.isHeader)
 
             ForEach(day.specials) { special in
-                LabeledContent(special.name, value: special.activityNames)
-                    .font(.subheadline)
+                Group {
+                    if day.showsChildNames {
+                        LabeledContent(special.name, value: special.activityNames)
+                    } else {
+                        Text(special.activityNames)
+                    }
+                }
+                .font(.subheadline)
             }
         }
     }

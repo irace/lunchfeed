@@ -113,6 +113,18 @@ final class CalendarUITests: XCTestCase {
 
         app.buttons["Settings"].tap()
         addChild("Sam", specials: ["Art", "Library"], in: app)
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        app.buttons["Today"].tap()
+        XCTAssertTrue(meal.label.contains("Art, Library"))
+        XCTAssertFalse(meal.label.contains("Sam"))
+        meal.tap()
+        let details = app.scrollViews["school-day-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        XCTAssertTrue(details.staticTexts["Art, Library"].exists)
+        XCTAssertFalse(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Sam")).firstMatch.exists)
+        closeDetails.tap()
+
+        app.buttons["Settings"].tap()
         addChild("Alex", specials: ["Music", "Spanish"], in: app)
         let rollover = app.switches["Show next school day"]
         XCTAssertTrue(rollover.exists)
@@ -122,13 +134,14 @@ final class CalendarUITests: XCTestCase {
 
         app.buttons["Today"].tap()
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(meal.label.contains("Sam"))
+        XCTAssertTrue(meal.label.contains("Alex"))
         XCTAssertTrue(meal.label.contains("Art, Library"))
         XCTAssertTrue(meal.label.contains("Music, Spanish"))
         meal.tap()
         XCTAssertTrue(closeDetails.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(closeDetails.frame.midY, app.frame.height * 0.4)
         XCTAssertLessThan(closeDetails.frame.midY, shortSheetCloseY - 40)
-        let details = app.scrollViews["school-day-details"]
         XCTAssertTrue(details.staticTexts["Grilled Cheese"].exists)
         for value in ["Tomato Soup", "SunButter Sandwich", "Lunch is served early."] {
             XCTAssertTrue(details.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch.exists)

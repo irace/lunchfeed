@@ -87,9 +87,15 @@ private func content() throws -> CalendarContent {
     #expect(friday.widgetSpecial == .art)
     let monday = calendar.day(date("2026-12-21"), settings: settings)
     #expect(monday.specials.map(\.id) == [sam.id])
+    #expect(monday.showsChildNames)
     #expect(monday.widgetSpecial == .library)
     #expect(calendar.day(date("2027-01-04"), settings: settings).widgetSpecial == nil)
     #expect(calendar.day(date("2026-12-19"), settings: settings).specials.isEmpty)
+
+    settings.children = [sam]
+    let singleChildMonday = calendar.day(date("2026-12-21"), settings: settings)
+    #expect(singleChildMonday.specials.map(\.activityNames) == ["Library"])
+    #expect(!singleChildMonday.showsChildNames)
 }
 
 @Test func perChildFavoriteMealsMatchEntreesAndAlternatives() throws {

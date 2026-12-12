@@ -268,10 +268,13 @@ private struct DayRow: View {
 
                 ForEach(day.specials) { special in
                     let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
-                    Text("\(special.name) · \(activities)")
+                    let label = day.showsChildNames ? Text("\(special.name) · \(activities)") : Text(activities)
+                    let spokenLabel = day.showsChildNames
+                        ? Text("\(special.name), \(special.activityNames)") : Text(special.activityNames)
+                    label
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel(Text("\(special.name), \(special.activityNames)"))
+                        .accessibilityLabel(spokenLabel)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
