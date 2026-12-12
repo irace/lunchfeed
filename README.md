@@ -87,10 +87,11 @@ The workflow checks both the current and next month's menu, calls a free model
 only after a correctly dated asset appears, and skips processing when that
 month's artifact already exists.
 The stable JSON and ICS files merge whichever of those two monthly artifacts
-are available. Changes are committed and `docs/` is deployed to Pages. A transient
-free-model failure causes the run to fail and the next scheduled check retries
-it. By default, each run tries up to two free model options with a ten-minute
-timeout per attempt.
+are available. Changes are committed and `docs/` is deployed to Pages. If the
+menu build fails, the workflow deploys the refreshed calendars with the cached
+menu and reports the menu failure. The next scheduled check retries the build.
+By default, each run tries up to two free model options with a ten-minute timeout
+per attempt.
 
 ## Home Assistant
 

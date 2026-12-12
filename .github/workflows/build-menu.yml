@@ -35,10 +35,15 @@ jobs:
         env:
           OSBORN_SCHOOL_CALENDAR_URL: ${{ secrets.OSBORN_SCHOOL_CALENDAR_URL }}
       - name: Build menu artifacts
+        id: menu
+        continue-on-error: true
         shell: bash
         run: |
-          npm run build -- --month current --allow-unpublished --if-missing
-          npm run build -- --month next --allow-unpublished --if-missing
+          menu_dir=$(mktemp -d "$RUNNER_TEMP/lunchfeed-menu.XXXXXX")
+          cp -a docs/. "$menu_dir/"
+          npm run build -- --month current --allow-unpublished --if-missing --out-dir "$menu_dir"
+          npm run build -- --month next --allow-unpublished --if-missing --out-dir "$menu_dir"
+          cp -a "$menu_dir/." docs/
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           SCHOOL_NAME: Osborn
@@ -60,3 +65,8 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Report menu build failure
+        if: ${{ !cancelled() && steps.menu.outcome == 'failure' }}
+        run: |
+          echo "::error::Lunch menu refresh failed. See the Build menu artifacts step."
+          exit 1
