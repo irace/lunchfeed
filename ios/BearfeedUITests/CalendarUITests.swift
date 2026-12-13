@@ -70,12 +70,19 @@ final class CalendarUITests: XCTestCase {
         app.navigationBars["Settings"].buttons["Done"].tap()
 
         app.buttons["Today"].tap()
+        XCTAssertTrue(dismissal.label.contains("School events"))
         XCTAssertTrue(dismissal.label.contains("Guest Performance"))
+        XCTAssertTrue(dismissal.label.contains("Book Fair"))
+        XCTAssertTrue(dismissal.label.contains("9:00"))
+        XCTAssertTrue(dismissal.label.contains("+1 more"))
+        XCTAssertFalse(dismissal.label.contains("Student Art Show"))
         dismissal.tap()
         let details = app.scrollViews["school-day-details"]
         XCTAssertTrue(details.waitForExistence(timeout: 5))
         for _ in 0..<4 where !details.staticTexts["Osborn Hall"].isHittable { details.swipeUp() }
         XCTAssertTrue(details.staticTexts["Osborn Hall"].isHittable)
+        for _ in 0..<4 where !details.staticTexts["Student Art Show"].isHittable { details.swipeUp() }
+        XCTAssertTrue(details.staticTexts["Student Art Show"].isHittable)
         app.buttons["Close"].tap()
 
         let weekend = app.buttons["school-day-2026-12-19"]

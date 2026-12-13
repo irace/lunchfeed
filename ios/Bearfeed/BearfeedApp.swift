@@ -104,6 +104,11 @@ final class CalendarModel {
              "notice":"closure","startDate":"\(dayOff.id)","endDateExclusive":"\(dayOff.addingDays(2).id)"},
             {"id":"performance","title":"Guest Performance","categoryId":"school-events",
              "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)","location":"Osborn Hall"},
+            {"id":"book-fair","title":"Book Fair","categoryId":"school-events",
+             "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)",
+             "startsAt":"\(today.time(hour: 9, minute: 0).formatted(.iso8601))"},
+            {"id":"art-show","title":"Student Art Show","categoryId":"school-events",
+             "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)"},
             {"id":"weekend","title":"Weekend Performance","categoryId":"school-events",
              "startDate":"\(saturday.id)","endDateExclusive":"\(saturday.addingDays(1).id)"}
             """ : ""

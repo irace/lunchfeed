@@ -438,7 +438,10 @@ private struct DayRow: View {
     let today: SchoolDate
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
+    @ScaledMetric(relativeTo: .subheadline) private var eventIconSize = 15
+    private let visibleEventCount = 2
     private var isToday: Bool { day.date == today }
     private var isMuted: Bool {
         day.date < today || (day.lunch == .notListed && day.schedule.day == nil && day.events.isEmpty)
@@ -447,6 +450,9 @@ private struct DayRow: View {
     private var isDark: Bool { colorScheme == .dark }
     private var favoriteStarColor: Color {
         isDark ? Color.bearGold.opacity(0.25) : Color(red: 0.69, green: 0.39, blue: 0.10).opacity(0.20)
+    }
+    private var showsLunch: Bool {
+        day.lunch.lunch != nil || (!day.isSchoolClosed && (day.regularEvents.isEmpty || day.schedule.day != nil))
     }
 
     var body: some View {
@@ -468,20 +474,19 @@ private struct DayRow: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 if isToday { Text("Today").font(.caption.bold()).foregroundStyle(.secondary) }
-                if let cycle = day.schedule.day {
-                    CycleLabel(day: cycle)
-                        .opacity(isMuted ? 0.65 : 1)
-                }
                 ForEach(day.notices) { notice in
-                    notice.label(on: day.date)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isMuted ? .secondary : .primary)
+                    Label {
+                        notice.label(on: day.date)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundStyle(isMuted ? Color.secondary : Color(uiColor: .systemRed))
+                            .accessibilityHidden(true)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isMuted ? .secondary : .primary)
                 }
-                if day.lunch.lunch != nil || (!day.isSchoolClosed && (day.regularEvents.isEmpty || day.schedule.day != nil)) {
-                    day.lunch.label
-                        .font(day.lunch.lunch == nil ? .subheadline : .headline)
-                        .foregroundStyle(day.lunch.lunch == nil || isMuted ? .secondary : .primary)
-                }
+                mealAndCycle
 
                 ForEach(day.specials) { special in
                     let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
@@ -494,16 +499,10 @@ private struct DayRow: View {
                         .accessibilityLabel(spokenLabel)
                 }
 
-                ForEach(day.regularEvents.prefix(2)) { event in
-                    event.label(on: day.date)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-                if day.regularEvents.count > 2 {
-                    Text("+\(day.regularEvents.count - 2) more events")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                let events = day.regularEvents
+                if !events.isEmpty {
+                    eventPreview(events)
+                        .padding(.top, 3)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -512,6 +511,69 @@ private struct DayRow: View {
         .background { rowBackground.opacity(isMuted ? 0.45 : 1) }
         .contentShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var mealAndCycle: some View {
+        if let cycle = day.schedule.day {
+            let badge = CycleLabel(day: cycle).opacity(isMuted ? 0.65 : 1)
+            if showsLunch && !dynamicTypeSize.isAccessibilitySize {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    meal
+                    Spacer(minLength: 0)
+                    badge
+                }
+            } else {
+                badge
+                if showsLunch { meal }
+            }
+        } else if showsLunch {
+            meal
+        }
+    }
+
+    private var meal: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            if !day.favoriteChildren.isEmpty {
+                Image(systemName: "star.fill")
+                    .font(.caption)
+                    .foregroundStyle(isDark ? Color.bearGold : Color(red: 0.53, green: 0.33, blue: 0.05))
+                    .accessibilityHidden(true)
+            }
+            day.lunch.label
+                .font(day.lunch.lunch == nil ? .subheadline : .headline)
+                .foregroundStyle(day.lunch.lunch == nil || isMuted ? .secondary : .primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func eventPreview(_ events: [SchoolCalendarEvent]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: "calendar")
+                .font(.system(size: eventIconSize, weight: .semibold))
+                .foregroundStyle(isMuted ? Color.secondary
+                                 : isDark ? Color(red: 0.50, green: 0.84, blue: 0.78) : Color.bearForest)
+                .accessibilityLabel("School events")
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(events.prefix(visibleEventCount)) { event in
+                    event.label(on: day.date)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(isMuted ? .secondary : .primary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if events.count > visibleEventCount {
+                    Text("+\(events.count - visibleEventCount) more")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .background(Color(uiColor: .systemTeal).opacity(isMuted ? 0.07 : 0.13),
+                    in: RoundedRectangle(cornerRadius: 8))
     }
 
     @ViewBuilder
@@ -536,20 +598,11 @@ private struct DayRow: View {
         )
         .background(Color(uiColor: .secondarySystemGroupedBackground))
         .overlay(alignment: .trailing) {
-            ZStack(alignment: .trailing) {
-                Image(systemName: symbol)
-                    .font(.system(size: 76))
-                    .rotationEffect(.degrees(-16))
-                    .offset(x: 11, y: 9)
-                    .foregroundStyle(symbolColor)
-                if !day.favoriteChildren.isEmpty {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 17))
-                        .rotationEffect(.degrees(12))
-                        .offset(x: -70, y: -15)
-                        .foregroundStyle(favoriteStarColor)
-                }
-            }
+            Image(systemName: symbol)
+                .font(.system(size: 76))
+                .rotationEffect(.degrees(-16))
+                .offset(x: 11, y: 9)
+                .foregroundStyle(symbolColor)
         }
         .clipShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityHidden(true)
