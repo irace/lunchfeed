@@ -228,7 +228,7 @@ struct CalendarScreen: View {
 
     private func schoolDayRow(for date: SchoolDate) -> some View {
         let day = model.content.day(date, settings: model.settings)
-        let row = DayRow(day: day, isToday: date == today)
+        let row = DayRow(day: day, today: today)
         return Group {
             if day.lunch == .notListed || (day.isSchoolClosed && day.lunch.lunch == nil) {
                 row
@@ -331,11 +331,14 @@ private struct SchoolDayHeader: View {
 
 private struct DayRow: View {
     let day: CalendarDay
-    let isToday: Bool
+    let today: SchoolDate
 
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
-    private var isMuted: Bool { day.lunch == .notListed && day.schedule.day == nil && day.notices.isEmpty }
+    private var isToday: Bool { day.date == today }
+    private var isMuted: Bool {
+        day.date < today || (day.lunch == .notListed && day.schedule.day == nil && day.notices.isEmpty)
+    }
     private var highlightsToday: Bool { isToday && !isMuted }
     private var isDark: Bool { colorScheme == .dark }
     private var favoriteStarColor: Color {
@@ -363,14 +366,17 @@ private struct DayRow: View {
                 if isToday { Text("Today").font(.caption.bold()).foregroundStyle(.secondary) }
                 if let cycle = day.schedule.day {
                     CycleLabel(day: cycle)
+                        .opacity(isMuted ? 0.65 : 1)
                 }
                 ForEach(day.notices, id: \.self) { notice in
-                    notice.label.font(.subheadline.weight(.semibold))
+                    notice.label
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isMuted ? .secondary : .primary)
                 }
                 if !day.isSchoolClosed || day.lunch.lunch != nil {
                     day.lunch.label
                         .font(day.lunch.lunch == nil ? .subheadline : .headline)
-                        .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
+                        .foregroundStyle(day.lunch.lunch == nil || isMuted ? .secondary : .primary)
                 }
 
                 ForEach(day.specials) { special in
@@ -387,20 +393,23 @@ private struct DayRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(12)
-        .background {
-            if !day.notices.isEmpty {
-                let red = Color(red: 0.93, green: 0.30, blue: 0.36)
-                highlightedBackground(tint: red, symbol: day.isSchoolClosed ? "calendar" : "clock.fill",
-                                      symbolColor: red.opacity(isDark ? 0.32 : 0.23))
-            } else if !day.favoriteChildren.isEmpty {
-                highlightedBackground(tint: .bearGold, symbol: "star.fill", symbolColor: favoriteStarColor)
-            } else {
-                RoundedRectangle(cornerRadius: 15)
-                    .fill(Color(uiColor: .secondarySystemGroupedBackground).opacity(isMuted ? 0.45 : 1))
-            }
-        }
+        .background { rowBackground.opacity(isMuted ? 0.45 : 1) }
         .contentShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var rowBackground: some View {
+        if !day.notices.isEmpty {
+            let red = Color(red: 0.93, green: 0.30, blue: 0.36)
+            highlightedBackground(tint: red, symbol: day.isSchoolClosed ? "calendar" : "clock.fill",
+                                  symbolColor: red.opacity(isDark ? 0.32 : 0.23))
+        } else if !day.favoriteChildren.isEmpty {
+            highlightedBackground(tint: .bearGold, symbol: "star.fill", symbolColor: favoriteStarColor)
+        } else {
+            RoundedRectangle(cornerRadius: 15)
+                .fill(Color(uiColor: .secondarySystemGroupedBackground))
+        }
     }
 
     private func highlightedBackground(tint: Color, symbol: String, symbolColor: Color) -> some View {
