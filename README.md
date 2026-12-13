@@ -64,6 +64,9 @@ npm run build -- --out-dir /tmp/lunchfeed-output
 
 ## Import a lunch menu
 
+Use a manual import if the automatic checks cannot find the month's menu on
+either the district or the Midland PTO site.
+
 1. Open [Rye Schools Food Service](https://www.ryeschools.org/departments/food-service)
    in a browser, expand **Elementary School Lunch Menu**, and copy the PDF link.
 2. In GitHub Actions, open [Import lunch menu](https://github.com/irace/lunchfeed/actions/workflows/import-menu.yml)
@@ -119,7 +122,10 @@ previous, current, and following school years.
 
 The workflow checks both the current and next month's menu, calls a free model
 only after a correctly dated asset appears, and skips processing when that
-month's artifact already exists.
+month's artifact already exists. When the district page is unavailable or lacks
+the requested month, Lunchfeed looks for the district's elementary PDF on the
+[Midland PTO homepage](https://midlandpto.membershiptoolkit.com/) and verifies
+the month and year printed in the PDF before publishing.
 The stable JSON and ICS files merge whichever of those two monthly artifacts
 are available. Changes are committed and `docs/` is deployed to Pages. A failed
 automatic menu refresh records a warning and still publishes calendar updates.

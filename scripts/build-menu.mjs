@@ -7,8 +7,10 @@ import {
   DEFAULT_SCHOOL,
   DEFAULT_MODELS,
   FOOD_SERVICE_URL,
+  MIDLAND_PTO_URL,
   MenuNotPublishedError,
   findElementaryMenuAsset,
+  findPtoMenuAsset,
   isFreeOpenRouterModel,
   mergeMenus,
   menuToIcs,
@@ -95,6 +97,28 @@ async function fetchOk(url, headers = {}) {
   return response;
 }
 
+async function discoverMenu(month, pageUrl) {
+  let districtError;
+  try {
+    const html = await (await fetchOk(pageUrl)).text();
+    return { ...findElementaryMenuAsset(html, pageUrl, month), pageUrl };
+  } catch (error) {
+    if (pageUrl !== FOOD_SERVICE_URL) throw error;
+    districtError = error;
+  }
+
+  try {
+    const html = await (await fetchOk(MIDLAND_PTO_URL)).text();
+    return { ...findPtoMenuAsset(html, month), pageUrl: MIDLAND_PTO_URL };
+  } catch (ptoError) {
+    if (districtError instanceof MenuNotPublishedError) throw districtError;
+    throw new Error(
+      `District menu lookup: ${districtError.message}\nMidland PTO lookup: ${ptoError.message}`,
+      { cause: districtError },
+    );
+  }
+}
+
 function manualAssetType(buffer) {
   if (buffer.subarray(0, 5).toString() === "%PDF-") return "application/pdf";
   if (buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "image/jpeg";
@@ -145,10 +169,14 @@ async function main() {
 
   const manual = Boolean(options.assetUrl || options.assetFile);
   let assetUrl = options.assetUrl;
+  let pageUrl = options.sourceUrl;
+  let acceptsPdf = manual;
   if (!manual) {
-    const html = await (await fetchOk(options.sourceUrl)).text();
     try {
-      assetUrl = findElementaryMenuAsset(html, options.sourceUrl, month).url;
+      const asset = await discoverMenu(month, pageUrl);
+      assetUrl = asset.url;
+      pageUrl = asset.pageUrl;
+      acceptsPdf = asset.kind === "pdf";
     } catch (error) {
       if (!(options.allowUnpublished && error instanceof MenuNotPublishedError)) throw error;
       console.log(error.message);
@@ -156,21 +184,22 @@ async function main() {
       return;
     }
   }
+  if (pageUrl === MIDLAND_PTO_URL) console.log("Found the district PDF on the Midland PTO site.");
   console.log(`${month}: ${assetUrl ?? "local menu file"}`);
   if (options.discoverOnly) return;
 
   const accept = "image/webp,image/png,image/jpeg,image/*;q=0.8";
   const assetResponse = assetUrl && await fetchOk(assetUrl, {
-    accept: manual ? `application/pdf,${accept}` : accept,
+    accept: acceptsPdf ? `application/pdf,${accept}` : accept,
   });
-  const discoveredMimeType = manual ? undefined : requireImageMimeType(assetResponse);
+  const discoveredMimeType = acceptsPdf ? undefined : requireImageMimeType(assetResponse);
   const buffer = assetResponse
     ? Buffer.from(await assetResponse.arrayBuffer())
     : readFileSync(options.assetFile);
   const mimeType = discoveredMimeType ?? manualAssetType(buffer);
   const isPdf = mimeType === "application/pdf";
   const images = isPdf ? renderPdf(buffer) : [{ buffer, mimeType }];
-  const text = await ocrMenuImages(images, { month, verifyMonth: manual });
+  const text = await ocrMenuImages(images, { month, verifyMonth: acceptsPdf });
 
   if (!process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is required");
   const requestedModels = (process.env.OPENROUTER_MODELS || process.env.OPENROUTER_MODEL ||
@@ -199,7 +228,7 @@ async function main() {
     month,
     school,
     source: {
-      page_url: options.sourceUrl,
+      page_url: pageUrl,
       asset_url: assetUrl,
       asset_type: isPdf ? "pdf" : "image",
       asset_mime_type: mimeType,

@@ -5,6 +5,7 @@ import vm from "node:vm";
 import {
   MenuNotPublishedError,
   findElementaryMenuAsset,
+  findPtoMenuAsset,
   isFreeOpenRouterModel,
   mergeMenus,
   menuToIcs,
@@ -109,6 +110,33 @@ test("does not substitute a menu explicitly labeled with another year", () => {
     () => findElementaryMenuAsset(staleMenu, "https://school.example/food", "2026-09"),
     MenuNotPublishedError,
   );
+});
+
+const districtFiles = "https://resources.finalsite.net/images/v1795539613/ryeschoolsorg/example";
+const ptoPage = `
+  <a href="${districtFiles}/DecElemenaryMenuupdated11-24.pdf"><img alt="LunchMenuDec2026"></a>
+  <a href="${districtFiles}/ElementaryNovemberMenufinal10-30.pdf">Lunch Menu</a>
+  <a href="${districtFiles}/RyeCSDElementaryLunchJanuary2026.pdf">Lunch Menu</a>
+  <a href="${districtFiles}/RyeCSDElementaryLunchJanuary2027.pdf">Student Lunch Account</a>
+  <a href="https://other.example/ryeschoolsorg/January2027.pdf">Lunch Menu</a>
+  <a href="https://resources.finalsite.net/images/v1795539613/otherdistrict/January2027.pdf">Lunch Menu</a>
+`;
+
+test("finds the district menu in the PTO page's image and text links", () => {
+  assert.deepEqual(findPtoMenuAsset(ptoPage, "2026-12"), {
+    url: `${districtFiles}/DecElemenaryMenuupdated11-24.pdf`,
+    kind: "pdf",
+    label: "LunchMenuDec2026",
+  });
+  assert.equal(findPtoMenuAsset(ptoPage, "2026-11").url,
+    `${districtFiles}/ElementaryNovemberMenufinal10-30.pdf`);
+});
+
+test("rejects stale, unrelated, and non-district links on the PTO page", () => {
+  assert.throws(() => findPtoMenuAsset(ptoPage, "2027-01"), MenuNotPublishedError);
+  const nextMenu = `<a href="${districtFiles}/ElementaryJanuary2027.pdf"><img alt="Lunch Menu January 2027"></a>`;
+  assert.equal(findPtoMenuAsset(ptoPage + nextMenu, "2027-01").url,
+    `${districtFiles}/ElementaryJanuary2027.pdf`);
 });
 
 test("provides authoritative weekday dates for fuzzy OCR", () => {

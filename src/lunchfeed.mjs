@@ -4,6 +4,7 @@ import { createWorker, PSM } from "tesseract.js";
 
 export const FOOD_SERVICE_URL =
   "https://www.ryeschools.org/departments/food-service";
+export const MIDLAND_PTO_URL = "https://midlandpto.membershiptoolkit.com/";
 export const DEFAULT_SCHOOL = "Osborn";
 export const DEFAULT_MODELS = [
   "google/gemma-4-26b-a4b-it:free",
@@ -140,6 +141,29 @@ export function findElementaryMenuAsset(html, pageUrl, month) {
     monthMatches(`${candidate.label} ${candidate.url}`, month),
   );
   if (!match) throw new MenuNotPublishedError(month, unique);
+  return match;
+}
+
+export function findPtoMenuAsset(html, month) {
+  const $ = cheerio.load(html);
+  const candidates = $("a[href]").toArray().flatMap((element) => {
+    const link = $(element);
+    const url = URL.parse(link.attr("href"), MIDLAND_PTO_URL);
+    if (url?.origin !== "https://resources.finalsite.net" || url.username || url.password
+      || !url.pathname.includes("/ryeschoolsorg/") || extname(url.pathname).toLowerCase() !== ".pdf") {
+      return [];
+    }
+
+    const imageLabels = link.find("img[alt]").toArray().map((img) => $(img).attr("alt"));
+    const label = [link.text().trim(), ...imageLabels].find((value) => /lunch\s*menu/i.test(value));
+    if (!label) return [];
+    return [{ url: url.href, kind: "pdf", label }];
+  });
+
+  const match = candidates.find(({ label, url }) =>
+    monthMatches(`${label} ${basename(new URL(url).pathname)}`, month),
+  );
+  if (!match) throw new MenuNotPublishedError(month, candidates);
   return match;
 }
 
