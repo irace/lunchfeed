@@ -2,12 +2,13 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
-    func testRetryShowsProgressAndReportsAnotherCalendarFailure() {
+    func testRetryReportsFailureAndClearsItWhenSchoolCalendarRecovers() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
         app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
-        app.launchEnvironment["BEARFEED_TEST_CALENDAR_UNAVAILABLE"] = "1"
+        app.launchEnvironment["BEARFEED_TEST_CALENDAR_FAILURES"] = "2"
+        app.launchEnvironment["BEARFEED_TEST_SCHOOL_NOTICES"] = "1"
         app.launch()
 
         let retry = app.buttons["Retry"]
@@ -20,6 +21,14 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Still couldn’t update the school calendar."].waitForExistence(timeout: 10))
         XCTAssertTrue(retry.exists)
         XCTAssertTrue(app.buttons["school-day-2026-12-14"].label.contains("Grilled Cheese"))
+
+        retry.tap()
+        let recoveredDay = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND label CONTAINS %@", "school-day-2026-12-14", "Early Dismissal"
+        )).firstMatch
+        XCTAssertTrue(recoveredDay.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Still couldn’t update the school calendar."].exists)
+        XCTAssertFalse(retry.exists)
     }
 
     @MainActor

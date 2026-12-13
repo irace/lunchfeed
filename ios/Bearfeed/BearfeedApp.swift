@@ -58,12 +58,13 @@ final class CalendarModel {
             let extraMonth = dayWithoutLunch.monthKey == today.monthKey
                 ? "" : #",{"school":"Osborn","month":"\#(dayWithoutLunch.monthKey)","days":{}}"#
             let offline = ProcessInfo.processInfo.environment["BEARFEED_TEST_OFFLINE"] == "1"
-            let calendarUnavailable = ProcessInfo.processInfo.environment["BEARFEED_TEST_CALENDAR_UNAVAILABLE"] == "1"
+            let failureCount = Int(ProcessInfo.processInfo.environment["BEARFEED_TEST_CALENDAR_FAILURES"] ?? "") ?? 0
+            let calendarFailures = SchoolCalendarFixtureFailures(count: failureCount)
             let showNotices = ProcessInfo.processInfo.environment["BEARFEED_TEST_SCHOOL_NOTICES"] == "1"
             return FeedStore(directory: directory) { url in
                 if offline { throw URLError(.notConnectedToInternet) }
                 if url.lastPathComponent == "osborn-school-calendar.json" {
-                    if calendarUnavailable {
+                    if await calendarFailures.consume() {
                         try await Task.sleep(for: .seconds(3))
                         throw URLError(.cannotConnectToHost)
                     }
@@ -160,3 +161,19 @@ final class CalendarModel {
         updateFavoriteMealNotifications()
     }
 }
+
+#if DEBUG
+private actor SchoolCalendarFixtureFailures {
+    private var remaining: Int
+
+    init(count: Int) {
+        remaining = count
+    }
+
+    func consume() -> Bool {
+        guard remaining > 0 else { return false }
+        remaining -= 1
+        return true
+    }
+}
+#endif
