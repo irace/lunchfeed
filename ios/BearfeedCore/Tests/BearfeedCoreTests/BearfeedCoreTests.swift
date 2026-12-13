@@ -29,38 +29,22 @@ private let scheduleFixture = """
     """
 private let scheduleData = Data(scheduleFixture.replacingOccurrences(of: "\n", with: "\r\n").utf8)
 private let schoolCalendarFixture = """
-    BEGIN:VCALENDAR
-    VERSION:2.0
-    BEGIN:VEVENT
-    DTSTART:20261223T163000Z
-    SUMMARY:Early Dismissal – Parent Conferences\\,
-      Grades K–5
-    END:VEVENT
-    BEGIN:VEVENT
-    DTSTART;TZID=America/New_York:20261222T114500
-    SUMMARY:Early Dismissal Drill
-    END:VEVENT
-    BEGIN:VEVENT
-    DTSTART;VALUE=DATE:20261224
-    DTEND;VALUE=DATE:20270102
-    SUMMARY:No School – Winter Recess
-    END:VEVENT
-    BEGIN:VEVENT
-    DTSTART;VALUE=DATE:20261218
-    SUMMARY:No School
-    STATUS:CANCELLED
-    END:VEVENT
-    BEGIN:VEVENT
-    DTSTART;VALUE=DATE:20261221
-    SUMMARY:Book Fair
-    END:VEVENT
-    BEGIN:VEVENT
-    DTSTART;VALUE=DATE:20260907
-    SUMMARY:Labor Day
-    END:VEVENT
-    END:VCALENDAR
+    {"version":1,"categories":[
+      {"id":"schedule-changes","name":"Schedule Changes","defaultVisible":true},
+      {"id":"pto-family-events","name":"PTO & Family Events","defaultVisible":false},
+      {"id":"new-category","name":"New Category","defaultVisible":true}
+    ],"events":[
+      {"id":"dismissal","title":"Early Dismissal – Parent Conferences, Grades K–5","categoryId":"schedule-changes",
+       "notice":"early-dismissal","startDate":"2026-12-23","endDateExclusive":"2026-12-24","startsAt":"2026-12-23T16:30:00.000Z"},
+      {"id":"recess","title":"No School – Winter Recess","categoryId":"schedule-changes",
+       "notice":"closure","startDate":"2026-12-24","endDateExclusive":"2027-01-02"},
+      {"id":"book-fair","title":"Book Fair","categoryId":"pto-family-events",
+       "startDate":"2026-12-19","endDateExclusive":"2026-12-21"},
+      {"id":"assembly","title":"Assembly","categoryId":"new-category",
+       "startDate":"2026-12-21","endDateExclusive":"2026-12-22"}
+    ]}
     """
-private let schoolCalendarData = Data(schoolCalendarFixture.replacingOccurrences(of: "\n", with: "\r\n").utf8)
+private let schoolCalendarData = Data(schoolCalendarFixture.utf8)
 
 private func content() throws -> CalendarContent {
     CalendarContent(menu: try LunchMenu.parse(Data(december.utf8)), schedule: try DaySchedule.parse(scheduleData))
@@ -103,28 +87,33 @@ private func content() throws -> CalendarContent {
         try DaySchedule.parse(Data("BEGIN:VCALENDAR\nEND:VCALENDAR".utf8))
     }
     #expect(throws: FeedError.invalidSchoolCalendar) {
-        try SchoolCalendar.parse(Data(schoolCalendarFixture.replacingOccurrences(of: "20270102", with: "20261220").utf8))
+        try SchoolCalendar.parse(Data(schoolCalendarFixture.replacingOccurrences(of: "2027-01-02", with: "2026-12-20").utf8))
     }
 }
 
-@Test func schoolCalendarProvidesTimedDismissalsAndWeekdayClosures() throws {
+@Test func schoolCalendarUsesFeedCategoriesAndLocalPreferences() throws {
     let schoolCalendar = try SchoolCalendar.parse(schoolCalendarData)
     let calendar = CalendarContent(schoolCalendar: schoolCalendar)
-    let settings = FamilySettings()
+    var settings = FamilySettings()
     let dismissal = try #require(calendar.day(date("2026-12-23"), settings: settings).notices.first)
 
-    #expect(dismissal.kind == .earlyDismissal)
+    #expect(dismissal.notice == "early-dismissal")
     #expect(dismissal.title == "Early Dismissal – Parent Conferences, Grades K–5")
-    #expect(dismissal.dismissalTime == date("2026-12-23").time(hour: 11, minute: 30))
-    #expect(schoolCalendar.noticesByDate["2026-12-22"]?.first?.dismissalTime
-            == date("2026-12-22").time(hour: 11, minute: 45))
-    #expect(schoolCalendar.noticesByDate["2026-09-07"]?.first?.kind == .schoolClosed)
-    let recess = schoolCalendar.noticesByDate.filter { $0.value.first?.title == "No School – Winter Recess" }
-    #expect(recess.keys.sorted() == ["2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"])
+    #expect(dismissal.startTime == date("2026-12-23").time(hour: 11, minute: 30))
     #expect(calendar.day(date("2026-12-24"), settings: settings).isSchoolClosed)
-    #expect(calendar.day(date("2026-12-18"), settings: settings).notices.isEmpty)
-    #expect(calendar.day(date("2026-12-21"), settings: settings).notices.isEmpty)
+    #expect(calendar.day(date("2026-12-26"), settings: settings).events.isEmpty)
+    #expect(calendar.day(date("2027-01-02"), settings: settings).events.isEmpty)
+    #expect(calendar.day(date("2026-12-19"), settings: settings).events.isEmpty)
+    #expect(calendar.day(date("2026-12-21"), settings: settings).regularEvents.map(\.title) == ["Assembly"])
     #expect(calendar.lastMonth(from: date("2026-12-18")) == date("2027-01-01"))
+
+    settings.schoolCalendarVisibility = ["schedule-changes": false, "pto-family-events": true, "new-category": false]
+    #expect(calendar.day(date("2026-12-23"), settings: settings).events.isEmpty)
+    #expect(calendar.day(date("2026-12-19"), settings: settings).regularEvents.map(\.title) == ["Book Fair"])
+    #expect(calendar.day(date("2026-12-20"), settings: settings).regularEvents.map(\.title) == ["Book Fair"])
+    #expect(calendar.day(date("2026-12-21"), settings: settings).events.isEmpty)
+    #expect(calendar.lastMonth(from: date("2026-12-18"), settings: settings) == date("2026-12-01"))
+    #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
 }
 
 @Test func perChildSpecialsFollowCycleDay() throws {
@@ -325,13 +314,18 @@ private func content() throws -> CalendarContent {
 @Test func cacheSurvivesIndependentFailuresAndSettingsPersist() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let legacyCalendar = #"{"requestedAt":0,"value":{"noticesByDate":{"2026-12-24":[{"kind":"schoolClosed","title":"Winter Recess"}]}}}"#
+    try Data(legacyCalendar.utf8).write(to: directory.appending(path: "school-calendar.json"))
     let online = FeedStore(directory: directory) { url in
-        if url.lastPathComponent == "osborn-school-calendar.ics" { return schoolCalendarData }
+        if url.lastPathComponent == "osborn-school-calendar.json" { return schoolCalendarData }
         if url.pathExtension == "ics" { return scheduleData }
         return Data(december.utf8)
     }
+    #expect(online.cached().schoolCalendar?.events.first?.title == "Winter Recess")
     let first = await online.refresh(maxAge: 0)
     #expect(!first.menuFailed && !first.scheduleFailed && !first.schoolCalendarFailed)
+    #expect(first.content.schoolCalendar?.events.count == 4)
     #expect(online.cached() == first.content)
 
     let partiallyOnline = FeedStore(directory: directory) { url in

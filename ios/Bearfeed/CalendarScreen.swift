@@ -34,7 +34,7 @@ struct CalendarScreen: View {
     }
 
     private var months: [SchoolDate] {
-        let lastMonth = max(model.content.lastMonth(from: today), today.weekdayOnOrAfter.firstOfMonth)
+        let lastMonth = max(model.content.lastMonth(from: today, settings: model.settings), today.weekdayOnOrAfter.firstOfMonth)
         var months = [today.firstOfMonth]
         while let last = months.last, last < lastMonth {
             months.append(last.addingMonths(1))
@@ -45,7 +45,9 @@ struct CalendarScreen: View {
     private var visibleDates: [SchoolDate] {
         let published = publishedMonths
         return months.filter { showUnpublishedMonths || published.contains($0.monthKey) }
-            .flatMap(\.monthDates).filter(\.isWeekday)
+            .flatMap(\.monthDates).filter { date in
+                date.isWeekday || !model.content.schoolEvents(on: date, settings: model.settings).isEmpty
+            }
     }
 
     private var refreshError: LocalizedStringKey? {
@@ -241,7 +243,7 @@ struct CalendarScreen: View {
         let day = model.content.day(date, settings: model.settings)
         let row = DayRow(day: day, today: today)
         return Group {
-            if day.lunch == .notListed || (day.isSchoolClosed && day.lunch.lunch == nil) {
+            if day.regularEvents.isEmpty && (day.lunch == .notListed || (day.isSchoolClosed && day.lunch.lunch == nil)) {
                 row
             } else {
                 Button { sheet = .day(date) } label: { row }
@@ -273,8 +275,7 @@ struct CalendarScreen: View {
 
     private func reveal(_ date: SchoolDate) {
         let dates = visibleDates
-        let weekday = date.weekdayOnOrAfter
-        guard let target = dates.first(where: { $0 >= weekday }) ?? dates.last else { return }
+        guard let target = dates.first(where: { $0 >= date }) ?? dates.last else { return }
         listPosition.scrollTo(id: target, anchor: .top)
     }
 }
@@ -420,7 +421,7 @@ private struct DayRow: View {
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
     private var isToday: Bool { day.date == today }
     private var isMuted: Bool {
-        day.date < today || (day.lunch == .notListed && day.schedule.day == nil && day.notices.isEmpty)
+        day.date < today || (day.lunch == .notListed && day.schedule.day == nil && day.events.isEmpty)
     }
     private var highlightsToday: Bool { isToday && !isMuted }
     private var isDark: Bool { colorScheme == .dark }
@@ -451,12 +452,12 @@ private struct DayRow: View {
                     CycleLabel(day: cycle)
                         .opacity(isMuted ? 0.65 : 1)
                 }
-                ForEach(day.notices, id: \.self) { notice in
-                    notice.label
+                ForEach(day.notices) { notice in
+                    notice.label(on: day.date)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(isMuted ? .secondary : .primary)
                 }
-                if !day.isSchoolClosed || day.lunch.lunch != nil {
+                if day.lunch.lunch != nil || (!day.isSchoolClosed && (day.regularEvents.isEmpty || day.schedule.day != nil)) {
                     day.lunch.label
                         .font(day.lunch.lunch == nil ? .subheadline : .headline)
                         .foregroundStyle(day.lunch.lunch == nil || isMuted ? .secondary : .primary)
@@ -471,6 +472,18 @@ private struct DayRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .accessibilityLabel(spokenLabel)
+                }
+
+                ForEach(day.regularEvents.prefix(2)) { event in
+                    event.label(on: day.date)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                if day.regularEvents.count > 2 {
+                    Text("+\(day.regularEvents.count - 2) more events")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -46,15 +46,16 @@ extension ChildSpecial {
     }
 }
 
-extension SchoolCalendarNotice {
-    var label: Text {
-        if let dismissalTime {
-            var format = Date.FormatStyle(date: .omitted, time: .shortened)
-            format.timeZone = SchoolDate.timeZone
-            return Text("\(title) · \(dismissalTime.formatted(format))")
-        }
-        if kind == .schoolClosed, title.lowercased() == "labor day" { return Text("No School – \(title)") }
+extension SchoolCalendarEvent {
+    func label(on date: SchoolDate) -> Text {
+        if date == startDate, let startTime { return Text("\(title) · \(startTime.formatted(Self.timeFormat))") }
         return Text(title)
+    }
+
+    static var timeFormat: Date.FormatStyle {
+        var format = Date.FormatStyle(date: .omitted, time: .shortened)
+        format.timeZone = SchoolDate.timeZone
+        return format
     }
 }
 

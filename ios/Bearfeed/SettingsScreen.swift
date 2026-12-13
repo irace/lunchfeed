@@ -62,6 +62,10 @@ struct SettingsScreen: View {
                     Text("The weekday header and widgets switch to the next school day at this Eastern time. Widgets also look ahead on days off.")
                 }
 
+                Section {
+                    NavigationLink("School Calendar") { schoolCalendarSettings }
+                }
+
                 favoriteMealReminders
             }
             .navigationTitle("Settings")
@@ -92,6 +96,26 @@ struct SettingsScreen: View {
                 Text("Try again in a moment.")
             }
         }
+    }
+
+    private var schoolCalendarSettings: some View {
+        Form {
+            if let calendar = model.content.schoolCalendar {
+                Section("Show on calendar") {
+                    ForEach(calendar.categories) { category in
+                        Toggle(category.name, isOn: Binding {
+                            model.settings.schoolCalendarVisibility[category.id] ?? category.defaultVisible
+                        } set: { visible in
+                            update { $0.schoolCalendarVisibility[category.id] = visible }
+                        })
+                        .accessibilityIdentifier("school-category-\(category.id)")
+                    }
+                }
+            } else {
+                Text("School calendar unavailable").foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("School Calendar")
     }
 
     private var cutoff: Binding<Date> {

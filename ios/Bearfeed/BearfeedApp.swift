@@ -60,7 +60,7 @@ final class CalendarModel {
             let showNotices = ProcessInfo.processInfo.environment["BEARFEED_TEST_SCHOOL_NOTICES"] == "1"
             return FeedStore(directory: directory) { url in
                 if offline { throw URLError(.notConnectedToInternet) }
-                if url.lastPathComponent == "osborn-school-calendar.ics" {
+                if url.lastPathComponent == "osborn-school-calendar.json" {
                     return Self.schoolCalendarFixture(for: today, showNotices: showNotices)
                 }
                 if url.pathExtension == "ics" {
@@ -94,24 +94,24 @@ final class CalendarModel {
 
     #if DEBUG
     private nonisolated static func schoolCalendarFixture(for today: SchoolDate, showNotices: Bool) -> Data {
-        func iCalendarDate(_ date: SchoolDate) -> String { date.id.replacingOccurrences(of: "-", with: "") }
         let dayOff = today.addingDays(2).weekdayOnOrAfter
+        let saturday = today.mondayOfWeek.addingDays(5)
         let notices = showNotices ? """
-            BEGIN:VEVENT
-            DTSTART;TZID=America/New_York:\(iCalendarDate(today))T113000
-            SUMMARY:Early Dismissal – Parent Conferences
-            END:VEVENT
-            BEGIN:VEVENT
-            DTSTART;VALUE=DATE:\(iCalendarDate(dayOff))
-            DTEND;VALUE=DATE:\(iCalendarDate(dayOff.addingDays(2)))
-            SUMMARY:No School – Winter Recess
-            END:VEVENT
+            {"id":"dismissal","title":"Early Dismissal – Parent Conferences","categoryId":"schedule-changes",
+             "notice":"early-dismissal","startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)",
+             "startsAt":"\(today.time(hour: 11, minute: 30).formatted(.iso8601))"},
+            {"id":"break","title":"No School – Winter Recess","categoryId":"schedule-changes",
+             "notice":"closure","startDate":"\(dayOff.id)","endDateExclusive":"\(dayOff.addingDays(2).id)"},
+            {"id":"performance","title":"Guest Performance","categoryId":"school-events",
+             "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)","location":"Osborn Hall"},
+            {"id":"weekend","title":"Weekend Performance","categoryId":"school-events",
+             "startDate":"\(saturday.id)","endDateExclusive":"\(saturday.addingDays(1).id)"}
             """ : ""
         return Data("""
-            BEGIN:VCALENDAR
-            VERSION:2.0
-            \(notices)
-            END:VCALENDAR
+            {"version":1,"categories":[
+              {"id":"schedule-changes","name":"Schedule Changes","defaultVisible":true},
+              {"id":"school-events","name":"School Events","defaultVisible":false}
+            ],"events":[\(notices)]}
             """.utf8)
     }
     #endif

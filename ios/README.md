@@ -1,20 +1,23 @@
 # Bearfeed for iOS
 
-Bearfeed shows Osborn Elementary’s lunch menu and six-day rotation in a weekday
-list with labeled week dividers. Tap a row to open its menu and specials in a
-sheet sized to the details. Rows marked **No lunch listed** are read-only.
-If the school schedule includes a cycle day, the row stays at full brightness
-and shows the yellow day badge.
+Bearfeed shows Osborn Elementary’s lunch menu and six-day rotation in a
+calendar with labeled week dividers. Tap a row to open its menu, specials, or
+enabled school events in a sheet sized to the details. Rows marked **No lunch
+listed** open details when they also have an event from an optional category.
+Scheduled cycle days have a yellow day badge.
 Longer days open at half height. Scroll through the details or tap the handle
 to expand those days.
 The list uses Eastern time and defaults to months with published menus, starting
 with the current month. Tap **Show more months** at the end of the list to see
-weeks through the last month covered by either feed. Tap **Today** to return to
+weeks through the last month with a menu, cycle day, or enabled event. Tap **Today** to return to
 today’s row when it’s visible. Pull down to refresh. On weekdays the header
 shows the featured school day’s lunch, cycle day, and specials with the matching
 bear. The compact school header appears on weekends.
-Early dismissals and weekdays off have red calendar rows with the school's
-notice. Timed dismissals show the time in Eastern time.
+Early dismissals, delays, and weekdays off have red calendar rows with the
+school's notice. Timed events show Eastern time.
+Open **Settings > School Calendar** to choose which PTO event categories appear.
+**Schedule Changes** is on by default. Other categories add compact event
+entries, including weekend dates with events. Tap an event's day for details.
 
 ## Children and widgets
 
@@ -59,8 +62,8 @@ Open [Bearfeed.xcodeproj](Bearfeed.xcodeproj) in Xcode 27 or later, choose
 the shared **Bearfeed** scheme, and run on an iOS 27 simulator. The app uses
 the published [lunch menu](https://irace.me/lunchfeed/rye-lunch-latest.json)
 and [Osborn day schedule](https://irace.me/lunchfeed/osborn-day-schedule.ics),
-along with the [Osborn PTO calendar](https://irace.me/lunchfeed/osborn-school-calendar.ics)
-for early dismissals and days off. A successful download is cached
+along with the [categorized Osborn PTO calendar](https://irace.me/lunchfeed/osborn-school-calendar.json).
+A successful download is cached
 independently for each feed so the calendar can retain available data if one
 feed is offline.
 

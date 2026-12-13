@@ -84,11 +84,12 @@ public struct FamilySettings: Codable, Equatable, Sendable {
     public var cutoffHour = 15
     public var cutoffMinute = 0
     public var favoriteMealReminders = FavoriteMealReminderSettings()
+    public var schoolCalendarVisibility: [String: Bool] = [:]
 
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case children, rolloverEnabled, cutoffHour, cutoffMinute, favoriteMealReminders
+        case children, rolloverEnabled, cutoffHour, cutoffMinute, favoriteMealReminders, schoolCalendarVisibility
     }
 
     public init(from decoder: any Decoder) throws {
@@ -99,6 +100,7 @@ public struct FamilySettings: Codable, Equatable, Sendable {
         cutoffMinute = try values.decode(Int.self, forKey: .cutoffMinute)
         favoriteMealReminders = try values.decodeIfPresent(FavoriteMealReminderSettings.self,
                                                             forKey: .favoriteMealReminders) ?? .init()
+        schoolCalendarVisibility = try values.decodeIfPresent([String: Bool].self, forKey: .schoolCalendarVisibility) ?? [:]
     }
 
     public func cutoff(on date: SchoolDate) -> Date {
@@ -144,9 +146,11 @@ public struct CalendarDay: Equatable, Sendable {
     public let specials: [ChildSpecial]
     public let showsChildNames: Bool
     public let favoriteChildren: [String]
-    public let notices: [SchoolCalendarNotice]
+    public let events: [SchoolCalendarEvent]
 
-    public var isSchoolClosed: Bool { notices.contains { $0.kind == .schoolClosed } }
+    public var notices: [SchoolCalendarEvent] { events.filter(\.isScheduleChange) }
+    public var regularEvents: [SchoolCalendarEvent] { events.filter { !$0.isScheduleChange } }
+    public var isSchoolClosed: Bool { events.contains(where: \.isSchoolClosed) }
 
     public var widgetSpecial: SchoolSpecial? {
         let scheduled = Set(specials.flatMap(\.activities))
@@ -167,12 +171,16 @@ public struct CalendarContent: Equatable, Sendable {
         self.schoolCalendar = schoolCalendar
     }
 
-    public func lastMonth(from today: SchoolDate) -> SchoolDate {
+    public func lastMonth(from today: SchoolDate, settings: FamilySettings = .init()) -> SchoolDate {
         let firstMonth = today.firstOfMonth
         let menuMonth = menu?.publishedMonths.max().flatMap { SchoolDate(id: $0 + "-01") }
         let scheduleMonth = schedule?.lastDate?.firstOfMonth
-        let calendarMonth = schoolCalendar?.lastDate?.firstOfMonth
+        let calendarMonth = schoolCalendar?.lastDate(visibility: settings.schoolCalendarVisibility)?.firstOfMonth
         return max(firstMonth, menuMonth ?? firstMonth, scheduleMonth ?? firstMonth, calendarMonth ?? firstMonth)
+    }
+
+    public func schoolEvents(on date: SchoolDate, settings: FamilySettings) -> [SchoolCalendarEvent] {
+        schoolCalendar?.events(on: date, visibility: settings.schoolCalendarVisibility) ?? []
     }
 
     public func day(_ date: SchoolDate, settings: FamilySettings) -> CalendarDay {
@@ -208,7 +216,7 @@ public struct CalendarContent: Equatable, Sendable {
         } ?? []
         return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials,
                            showsChildNames: settings.children.count > 1, favoriteChildren: favoriteChildren,
-                           notices: schoolCalendar?.noticesByDate[date.id] ?? [])
+                           events: schoolEvents(on: date, settings: settings))
     }
 
     public func widgetDay(at now: Date, settings: FamilySettings) -> WidgetDay {

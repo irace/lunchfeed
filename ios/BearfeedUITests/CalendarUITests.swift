@@ -43,6 +43,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(dismissal.label.contains("Early Dismissal – Parent Conferences"))
         XCTAssertTrue(dismissal.label.contains("11:30"))
         XCTAssertTrue(dismissal.label.contains("Grilled Cheese"))
+        XCTAssertFalse(dismissal.label.contains("Guest Performance"))
 
         let closure = app.descendants(matching: .any).matching(identifier: "school-day-2026-12-16").firstMatch
         let list = app.scrollViews["school-calendar"]
@@ -56,6 +57,35 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
                                                             "Early Dismissal – Parent Conferences")).firstMatch.exists)
+        app.buttons["Close"].tap()
+
+        app.buttons["Settings"].tap()
+        app.buttons["School Calendar"].tap()
+        let category = app.switches["school-category-school-events"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        XCTAssertEqual(category.value as? String, "0")
+        category.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertEqual(category.value as? String, "1")
+        app.navigationBars["School Calendar"].buttons.firstMatch.tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
+
+        app.buttons["Today"].tap()
+        XCTAssertTrue(dismissal.label.contains("Guest Performance"))
+        dismissal.tap()
+        let details = app.scrollViews["school-day-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !details.staticTexts["Osborn Hall"].isHittable { details.swipeUp() }
+        XCTAssertTrue(details.staticTexts["Osborn Hall"].isHittable)
+        app.buttons["Close"].tap()
+
+        let weekend = app.buttons["school-day-2026-12-19"]
+        for _ in 0..<4 where !weekend.isHittable { list.swipeUp() }
+        XCTAssertTrue(weekend.label.contains("Weekend Performance"))
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(dismissal.waitForExistence(timeout: 5))
+        XCTAssertTrue(dismissal.label.contains("Guest Performance"))
     }
 
     @MainActor

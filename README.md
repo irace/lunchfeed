@@ -26,6 +26,7 @@ npm run discover -- --month current
 npm run build -- --month current
 npm run fetch:days
 npm run fetch:school-calendar
+npm run build:school-calendar
 ```
 
 Set `OSBORN_SCHOOL_CALENDAR_URL` in `.env` to the Osborn PTO iCalendar
@@ -82,6 +83,16 @@ The workflow also mirrors the Osborn PTO calendar as raw ICS at
 It keeps the last usable file if the source is unavailable or returns invalid
 data. The workflow reuses the cached file when only the PTO's generated
 calendar ID and download timestamps change.
+The same workflow reads the saved ICS and publishes the categorized
+[osborn-school-calendar.json](https://irace.me/lunchfeed/osborn-school-calendar.json)
+feed for Bearfeed. Edit the ordered title rules in
+[`src/school-calendar-categories.mjs`](src/school-calendar-categories.mjs) to
+recategorize events. Keep category IDs stable because Bearfeed saves visibility
+preferences against them. A push that changes the rules on `main` runs the
+workflow. The JSON preserves all active events in the PTO feed, with unmatched
+titles under **Other**. All-day and timed events use Eastern school dates and
+an exclusive end date. Open-ended recurring series are expanded across the
+previous, current, and following school years.
 
 The workflow checks both the current and next month's menu, calls a free model
 only after a correctly dated asset appears, and skips processing when that

@@ -5,6 +5,12 @@ on:
     # Refresh the school calendars and fill any missing current/upcoming menu daily.
     - cron: "17 12 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-menu.yml
+      - scripts/build-school-calendar.mjs
+      - src/school-calendar-categories.mjs
 
 permissions:
   contents: write
@@ -34,6 +40,8 @@ jobs:
         run: npm run fetch:school-calendar
         env:
           OSBORN_SCHOOL_CALENDAR_URL: ${{ secrets.OSBORN_SCHOOL_CALENDAR_URL }}
+      - name: Categorize Osborn school calendar
+        run: npm run build:school-calendar
       - name: Build menu artifacts
         id: menu
         continue-on-error: true

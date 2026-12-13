@@ -9,6 +9,7 @@
     "discover": "node --env-file-if-exists=.env scripts/build-menu.mjs --discover-only",
     "fetch:days": "node scripts/fetch-day-schedule.mjs",
     "fetch:school-calendar": "node --env-file-if-exists=.env scripts/fetch-school-calendar.mjs",
+    "build:school-calendar": "TZ=America/New_York node scripts/build-school-calendar.mjs",
     "test": "node --test"
   },
   "engines": {
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "cheerio": "^1.1.2",
+    "node-ical": "^0.27.7",
     "tesseract.js": "^7.0.0"
   }
 }

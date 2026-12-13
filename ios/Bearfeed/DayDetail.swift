@@ -27,11 +27,14 @@ struct DayDetail: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    lunchDetails
+                    if day.regularEvents.isEmpty || day.schedule.day != nil || day.lunch.lunch != nil {
+                        lunchDetails
+                    }
                     if !day.specials.isEmpty {
                         Divider()
                         specials
                     }
+                    if !day.regularEvents.isEmpty { schoolEvents }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 8)
@@ -53,13 +56,13 @@ struct DayDetail: View {
                     .accessibilityAddTraits(.isHeader)
                 if let cycle = day.schedule.day {
                     CycleLabel(day: cycle)
-                } else {
+                } else if day.date.isWeekday && day.regularEvents.isEmpty {
                     day.schedule.label
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                ForEach(day.notices, id: \.self) { notice in
-                    notice.label.font(.subheadline.weight(.semibold))
+                ForEach(day.notices) { notice in
+                    notice.label(on: day.date).font(.subheadline.weight(.semibold))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -69,6 +72,27 @@ struct DayDetail: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
+        }
+    }
+
+    private var schoolEvents: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("School Events")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(day.regularEvents) { event in
+                VStack(alignment: .leading, spacing: 4) {
+                    event.label(on: day.date).font(.subheadline.weight(.semibold))
+                    if let endTime = event.endTime, event.startDate == day.date {
+                        Text("Ends at \(endTime.formatted(SchoolCalendarEvent.timeFormat))")
+                            .foregroundStyle(.secondary)
+                    }
+                    if let location = event.location { Text(location).foregroundStyle(.secondary) }
+                    if let description = event.description { Text(description) }
+                    if let url = event.url, url.scheme == "https" { Link("PTO event details", destination: url) }
+                }
+                .font(.subheadline)
+            }
         }
     }
 
