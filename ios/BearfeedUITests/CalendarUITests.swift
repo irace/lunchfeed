@@ -2,6 +2,34 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testStatusBarTapReturnsToToday() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T17:00:00Z"
+        app.launch()
+
+        let today = app.buttons["school-day-2026-12-14"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        let list = app.scrollViews["school-calendar"]
+        let statusBar = app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: 30))
+
+        list.swipeUp()
+        XCTAssertFalse(today.isHittable)
+        statusBar.tap()
+        XCTAssertTrue(today.wait(for: \.isHittable, toEqual: true, timeout: 5))
+
+        let first = app.descendants(matching: .any).matching(identifier: "school-day-2026-12-01").firstMatch
+        for _ in 0..<5 where !first.isHittable { list.swipeDown() }
+        XCTAssertTrue(first.isHittable)
+        list.swipeDown()
+        XCTAssertFalse(today.isHittable)
+        statusBar.tap()
+        XCTAssertTrue(today.wait(for: \.isHittable, toEqual: true, timeout: 5))
+    }
+
+    @MainActor
     func testSchoolCalendarNoticesAppearOnAffectedWeekdays() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -17,7 +45,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(dismissal.label.contains("Grilled Cheese"))
 
         let closure = app.descendants(matching: .any).matching(identifier: "school-day-2026-12-16").firstMatch
-        let list = app.scrollViews.firstMatch
+        let list = app.scrollViews["school-calendar"]
         for _ in 0..<4 where !closure.isHittable { list.swipeUp() }
         XCTAssertTrue(closure.label.contains("No School – Winter Recess"))
         XCTAssertFalse(closure.label.contains("No lunch listed"))
@@ -119,7 +147,7 @@ final class CalendarUITests: XCTestCase {
                                                                "Day 4", "Menu not published")).firstMatch
         let showMore = app.buttons["Show more months"]
         let showFewer = app.buttons["Show fewer months"]
-        let list = app.scrollViews.firstMatch
+        let list = app.scrollViews["school-calendar"]
 
         for _ in 0..<8 where !showMore.isHittable { list.swipeUp() }
         XCTAssertTrue(showMore.isHittable)
@@ -146,7 +174,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Month Grid"].exists)
         let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
-        app.scrollViews.firstMatch.swipeUp()
+        app.scrollViews["school-calendar"].swipeUp()
         XCTAssertFalse(meal.isHittable)
         let weekDivider = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Week of ")).firstMatch
         XCTAssertTrue(weekDivider.exists)

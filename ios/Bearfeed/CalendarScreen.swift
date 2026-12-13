@@ -61,6 +61,7 @@ struct CalendarScreen: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                statusBarTapHandler
                 schoolHeader
                 if let refreshError {
                     refreshStatus(refreshError)
@@ -78,9 +79,7 @@ struct CalendarScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Today") {
-                        withAnimation(scrollAnimation) { reveal(today) }
-                    }
+                    Button("Today", action: revealToday)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Settings", systemImage: "gearshape") { sheet = .settings }
@@ -125,6 +124,12 @@ struct CalendarScreen: View {
             reveal(date)
             sheet = .day(date)
         }
+    }
+
+    private var statusBarTapHandler: some View {
+        StatusBarScrollHandler(enabled: sheet == nil, action: revealToday)
+            .frame(height: 0)
+            .accessibilityHidden(true)
     }
 
     private var schoolHeader: some View {
@@ -215,11 +220,17 @@ struct CalendarScreen: View {
             .scrollTargetLayout()
             .frame(maxWidth: 680)
             .padding(.horizontal, 16)
+            .background {
+                DisableNativeScrollToTop()
+                    .frame(width: 0, height: 0)
+                    .allowsHitTesting(false)
+            }
             .frame(maxWidth: .infinity)
         }
         .contentMargins(.vertical, 8, for: .scrollContent)
         .defaultScrollAnchor(.top)
         .scrollPosition($listPosition, anchor: .top)
+        .accessibilityIdentifier("school-calendar")
         .onChange(of: dates.isEmpty, initial: true) { _, empty in
             if !empty && !showUnpublishedMonths { reveal(today) }
         }
@@ -256,11 +267,83 @@ struct CalendarScreen: View {
         .padding(.bottom, 2)
     }
 
+    private func revealToday() {
+        withAnimation(scrollAnimation) { reveal(today) }
+    }
+
     private func reveal(_ date: SchoolDate) {
         let dates = visibleDates
         let weekday = date.weekdayOnOrAfter
         guard let target = dates.first(where: { $0 >= weekday }) ?? dates.last else { return }
         listPosition.scrollTo(id: target, anchor: .top)
+    }
+}
+
+private struct StatusBarScrollHandler: UIViewRepresentable {
+    let enabled: Bool
+    let action: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UIScrollView {
+        let view = UIScrollView()
+        view.delegate = context.coordinator
+        view.accessibilityElementsHidden = true
+        view.contentInsetAdjustmentBehavior = .never
+        view.showsVerticalScrollIndicator = false
+        view.showsHorizontalScrollIndicator = false
+        view.topEdgeEffect.isHidden = true
+        // An offset lets UIKit deliver the tap even when the visible list is at the top.
+        view.contentSize = CGSize(width: 1, height: 2)
+        view.contentOffset.y = 1
+        return view
+    }
+
+    func updateUIView(_ view: UIScrollView, context: Context) {
+        context.coordinator.action = action
+        view.scrollsToTop = enabled
+    }
+
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        var action: (() -> Void)?
+
+        func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+            action?()
+            return false
+        }
+    }
+}
+
+private struct DisableNativeScrollToTop: UIViewRepresentable {
+    func makeUIView(context: Context) -> ScrollViewProbe { ScrollViewProbe() }
+    func updateUIView(_ probe: ScrollViewProbe, context: Context) { probe.connect() }
+    static func dismantleUIView(_ probe: ScrollViewProbe, coordinator: Void) { probe.disconnect() }
+
+    final class ScrollViewProbe: UIView {
+        private weak var scrollView: UIScrollView?
+        private var originallyScrolledToTop = true
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            connect()
+        }
+
+        func connect() {
+            var ancestor = window == nil ? nil : superview
+            while let view = ancestor, !(view is UIScrollView) { ancestor = view.superview }
+            let view = ancestor as? UIScrollView
+            if view !== scrollView {
+                disconnect()
+                scrollView = view
+                originallyScrolledToTop = view?.scrollsToTop ?? true
+            }
+            view?.scrollsToTop = false
+        }
+
+        func disconnect() {
+            scrollView?.scrollsToTop = originallyScrolledToTop
+            scrollView = nil
+        }
     }
 }
 
