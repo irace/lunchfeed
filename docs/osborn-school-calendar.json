@@ -24,16 +24,6 @@
   ],
   "events": [
     {
-      "id": "MTK-03578-72186929-0073307135@membershiptoolkit.com",
-      "title": "Winter Concert (Snow Date)",
-      "categoryId": "school-events",
-      "grades": [],
-      "startDate": "2025-12-12",
-      "endDateExclusive": "2025-12-13",
-      "startsAt": "2025-12-12T14:30:00.000Z",
-      "url": "https://www.osbornschoolpto.org/calendar/event/72186929"
-    },
-    {
       "id": "MTK-03578-72186930-0073307136@membershiptoolkit.com",
       "title": "No School – Winter Recess",
       "categoryId": "schedule-changes",
