@@ -103,12 +103,23 @@ struct SettingsScreen: View {
             if let calendar = model.content.schoolCalendar {
                 Section("Show on calendar") {
                     ForEach(calendar.categories) { category in
-                        Toggle(category.name, isOn: Binding {
-                            model.settings.schoolCalendarVisibility[category.id] ?? category.defaultVisible
-                        } set: { visible in
-                            update { $0.schoolCalendarVisibility[category.id] = visible }
-                        })
-                        .accessibilityIdentifier("school-category-\(category.id)")
+                        HStack {
+                            NavigationLink {
+                                SchoolCalendarCategoryEvents(category: category, model: model)
+                            } label: {
+                                Text(category.name)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .accessibilityIdentifier("school-category-events-\(category.id)")
+
+                            Toggle("Show \(category.name) on calendar", isOn: Binding {
+                                model.settings.schoolCalendarVisibility[category.id] ?? category.defaultVisible
+                            } set: { visible in
+                                update { $0.schoolCalendarVisibility[category.id] = visible }
+                            })
+                            .labelsHidden()
+                            .accessibilityIdentifier("school-category-\(category.id)")
+                        }
                     }
                 }
             } else {
@@ -218,6 +229,51 @@ struct SettingsScreen: View {
         change(&settings)
         do { try model.update(settings) }
         catch { saveFailed = true }
+    }
+}
+
+private struct SchoolCalendarCategoryEvents: View {
+    let category: SchoolCalendarCategory
+    let model: CalendarModel
+
+    var body: some View {
+        let events = model.content.schoolCalendar?.events.filter { $0.categoryId == category.id } ?? []
+        let today = SchoolDate(CalendarModel.now)
+        let upcoming = events.filter { $0.endDateExclusive > today }
+        let past = events.filter { $0.endDateExclusive <= today }
+
+        List {
+            if !upcoming.isEmpty {
+                Section("Upcoming") {
+                    ForEach(upcoming, content: eventRow)
+                }
+            }
+            if !past.isEmpty {
+                Section("Past") {
+                    ForEach(past.reversed(), content: eventRow)
+                }
+            }
+        }
+        .overlay {
+            if events.isEmpty {
+                ContentUnavailableView("No Events in This Category", systemImage: "calendar")
+            }
+        }
+        .navigationTitle(category.name)
+    }
+
+    private func eventRow(_ event: SchoolCalendarEvent) -> some View {
+        let format = Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        let start = event.startDate.formatted(format)
+        let lastDate = event.endDateExclusive.addingDays(-1)
+        let dates = lastDate == event.startDate ? start : "\(start) – \(lastDate.formatted(format))"
+
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(event.title)
+            Text(dates).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("school-category-event-\(event.id)")
     }
 }
 

@@ -64,6 +64,25 @@ final class CalendarUITests: XCTestCase {
         let category = app.switches["school-category-school-events"]
         XCTAssertTrue(category.waitForExistence(timeout: 5))
         XCTAssertEqual(category.value as? String, "0")
+        app.buttons["school-category-events-school-events"].tap()
+        XCTAssertTrue(app.navigationBars["School Events"].waitForExistence(timeout: 5))
+        let events = app.descendants(matching: .any)
+        let performance = events["school-category-event-performance"]
+        XCTAssertTrue(performance.exists)
+        XCTAssertTrue(performance.label.contains("Guest Performance"))
+        XCTAssertTrue(performance.label.contains("Dec 14, 2026"))
+        XCTAssertFalse(events["school-category-event-dismissal"].exists)
+        app.navigationBars["School Events"].buttons.firstMatch.tap()
+
+        app.buttons["school-category-events-schedule-changes"].tap()
+        XCTAssertTrue(app.navigationBars["Schedule Changes"].waitForExistence(timeout: 5))
+        let recess = events["school-category-event-break"]
+        XCTAssertTrue(recess.exists)
+        XCTAssertTrue(recess.label.contains("Dec 16, 2026"))
+        XCTAssertTrue(recess.label.contains("Dec 17, 2026"))
+        app.navigationBars["Schedule Changes"].buttons.firstMatch.tap()
+
+        XCTAssertEqual(category.value as? String, "0")
         category.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         XCTAssertEqual(category.value as? String, "1")
         app.navigationBars["School Calendar"].buttons.firstMatch.tap()
