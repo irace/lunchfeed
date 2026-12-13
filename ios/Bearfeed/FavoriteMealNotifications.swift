@@ -70,7 +70,9 @@ final class FavoriteMealNotifications {
         let allowed = status == .authorized || status == .provisional || status == .ephemeral
         // Prefer the earliest reminders and leave room for other pending requests.
         let capacity = max(0, 64 - (pending.count - existing.count))
-        let desired = allowed ? Array(content.upcomingFavoriteMealReminders(after: .now, settings: settings).prefix(capacity)) : []
+        let calendar = Calendar.current
+        let desired = allowed ? Array(content.upcomingFavoriteMealReminders(after: .now, settings: settings,
+                                                                              in: calendar.timeZone).prefix(capacity)) : []
         let desiredIDs = Set(desired.map { identifier(for: $0) })
         let obsolete = existing.map(\.identifier).filter { !desiredIDs.contains($0) }
         if !obsolete.isEmpty { center.removePendingNotificationRequests(withIdentifiers: obsolete) }
@@ -84,9 +86,12 @@ final class FavoriteMealNotifications {
             let body = reminder.meals.formatted(.list(type: .and))
             let old = existingByID[id]
             let oldTrigger = old?.trigger as? UNCalendarNotificationTrigger
-            if old?.content.body != body || oldTrigger?.nextTriggerDate() != reminder.fireDate {
+            // Leave the calendar and time zone unspecified so iOS matches the device's wall clock.
+            let components = calendar.dateComponents([.era, .year, .month, .day, .hour, .minute, .second],
+                                                     from: reminder.fireDate)
+            if old?.content.body != body || oldTrigger?.dateComponents != components {
                 do {
-                    try await center.add(request(for: reminder, identifier: id, body: body))
+                    try await center.add(request(at: components, identifier: id, body: body))
                 } catch {
                     if old != nil { center.removePendingNotificationRequests(withIdentifiers: [id]) }
                     failed = true
@@ -103,18 +108,12 @@ final class FavoriteMealNotifications {
         identifierPrefix + reminder.schoolDate.id
     }
 
-    private func request(for reminder: FavoriteMealReminder, identifier: String, body: String) -> UNNotificationRequest {
+    private func request(at components: DateComponents, identifier: String, body: String) -> UNNotificationRequest {
         let message = UNMutableNotificationContent()
         message.title = String(localized: "A favorite meal tomorrow")
         message.body = body
         message.sound = .default
 
-        // Use the exact instant computed in school time, including on clocks' changeover days.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        var components = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: reminder.fireDate)
-        components.timeZone = calendar.timeZone
-        components.calendar = calendar
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         return UNNotificationRequest(identifier: identifier, content: message, trigger: trigger)
     }

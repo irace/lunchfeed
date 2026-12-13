@@ -6,7 +6,7 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
-        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T17:00:00Z"
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
         app.launch()
 
         let today = app.buttons["school-day-2026-12-14"]
@@ -34,7 +34,7 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
-        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T17:00:00Z"
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
         app.launchEnvironment["BEARFEED_TEST_SCHOOL_NOTICES"] = "1"
         app.launch()
 
@@ -93,7 +93,7 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
-        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T19:59:38Z"
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14, hour: 14, minute: 59, second: 38)
         app.launch()
 
         let headers = app.descendants(matching: .any).matching(identifier: "school-header")
@@ -109,7 +109,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(next.label.contains("Day 6"))
 
         app.terminate()
-        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-12T17:00:00Z"
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 12)
         app.launch()
 
         let weekend = headers.matching(NSPredicate(format: "label CONTAINS %@", "Osborn Elementary")).firstMatch
@@ -197,7 +197,7 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
-        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T17:00:00Z"
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Bearfeed"].waitForExistence(timeout: 10))
@@ -288,6 +288,13 @@ final class CalendarUITests: XCTestCase {
         let saved = app.buttons["specials-day-1"]
         XCTAssertTrue(saved.exists)
         XCTAssertTrue([saved.label, saved.value as? String ?? ""].joined().contains("Art, Library"))
+    }
+
+    private func localDecemberTime(day: Int, hour: Int = 12, minute: Int = 0, second: Int = 0) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let components = DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute, second: second)
+        return ISO8601DateFormatter().string(from: calendar.date(from: components)!)
     }
 
     @MainActor

@@ -50,7 +50,8 @@ struct SchoolDayProvider: TimelineProvider {
     }
 
     static func previewEntry() -> SchoolDayEntry {
-        let date = SchoolDate(.now)
+        let timeZone = TimeZone.current
+        let date = SchoolDate(.now, in: timeZone)
         let menu = try? LunchMenu.parse(Data("""
             {"school":"Osborn","month":"\(date.monthKey)",
              "days":{"\(date.id)":{"title":"Grilled Cheese","alt":"","sides":[],"notes":[]}}}
@@ -72,9 +73,10 @@ struct SchoolDayProvider: TimelineProvider {
             child.specials[3] = specials
             return child
         }
-        return SchoolDayEntry(date: date.start,
+        let start = date.start(in: timeZone)
+        return SchoolDayEntry(date: start,
                               content: CalendarContent(menu: menu, schedule: schedule)
-                                .widgetDay(at: date.start, settings: settings))
+                                .widgetDay(at: start, settings: settings, in: timeZone))
     }
 }
 

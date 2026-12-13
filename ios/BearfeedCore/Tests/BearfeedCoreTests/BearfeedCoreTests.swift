@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 private func date(_ id: String) -> SchoolDate { SchoolDate(id: id)! }
+private let pacific = TimeZone(identifier: "America/Los_Angeles")!
 
 private let december = """
     {"school":"Osborn","month":"2026-12","days":{
@@ -175,26 +176,29 @@ private func content() throws -> CalendarContent {
     let thursday = date("2026-12-17")
     let sunday = date("2026-12-20")
     let monday = date("2026-12-21")
-    let fridayReminder = thursday.time(hour: 19, minute: 0)
+    let fridayReminder = thursday.time(hour: 19, minute: 0, in: pacific)
 
-    #expect(calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings).isEmpty)
+    #expect(calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings, in: pacific).isEmpty)
     settings.favoriteMealReminders.enabled = true
-    let planned = calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings)
+    let planned = calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings, in: pacific)
     #expect(planned.map(\.schoolDate) == [date("2026-12-18"), monday])
-    #expect(planned.map(\.fireDate) == [fridayReminder, sunday.time(hour: 19, minute: 0)])
+    #expect(planned.map(\.fireDate) == [fridayReminder, sunday.time(hour: 19, minute: 0, in: pacific)])
     #expect(planned.map(\.meals) == [["Pizza", "Bagel"], ["Pasta"]])
-    #expect(calendar.upcomingFavoriteMealReminders(after: fridayReminder, settings: settings).map(\.schoolDate) == [monday])
+    #expect(calendar.upcomingFavoriteMealReminders(after: fridayReminder, settings: settings, in: pacific)
+        .map(\.schoolDate) == [monday])
 
-    settings.favoriteMealReminders.hour = 20
+    settings.favoriteMealReminders.hour = 22
     settings.favoriteMealReminders.minute = 15
-    let updated = calendar.upcomingFavoriteMealReminders(after: sunday.start, settings: settings)
-    #expect(updated.map(\.fireDate) == [sunday.time(hour: 20, minute: 15)])
+    let sundayNight = sunday.time(hour: 21, minute: 30, in: pacific)
+    #expect(SchoolDate(sundayNight) == monday)
+    let updated = calendar.upcomingFavoriteMealReminders(after: sundayNight, settings: settings, in: pacific)
+    #expect(updated.map(\.fireDate) == [sunday.time(hour: 22, minute: 15, in: pacific)])
     #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
     settings.children.removeAll()
-    #expect(calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings).isEmpty)
+    #expect(calendar.upcomingFavoriteMealReminders(after: thursday.start, settings: settings, in: pacific).isEmpty)
 }
 
-@Test func reminderTimeRemainsEasternAcrossDaylightSavingChanges() throws {
+@Test func reminderUsesTheLocalClockAcrossDaylightSavingChanges() throws {
     let march = """
         {"school":"Osborn","month":"2027-03","days":{
           "2027-03-13":{"title":"Pizza","sides":[],"alt":"","notes":[]},
@@ -207,9 +211,9 @@ private func content() throws -> CalendarContent {
     var settings = FamilySettings()
     settings.children = [child]
     settings.favoriteMealReminders.enabled = true
-    let planned = calendar.upcomingFavoriteMealReminders(after: date("2027-03-12").start, settings: settings)
+    let planned = calendar.upcomingFavoriteMealReminders(after: date("2027-03-12").start, settings: settings, in: pacific)
     #expect(planned.map(\.schoolDate) == [date("2027-03-15")])
-    let expectedTime = try #require(ISO8601DateFormatter().date(from: "2027-03-14T23:00:00Z"))
+    let expectedTime = try #require(ISO8601DateFormatter().date(from: "2027-03-15T02:00:00Z"))
     #expect(planned.map(\.fireDate) == [expectedTime])
 }
 
@@ -247,30 +251,36 @@ private func content() throws -> CalendarContent {
     let monday = date("2026-12-21")
     let january = date("2027-01-04")
 
-    #expect(calendar.widgetDay(at: friday.time(hour: 14, minute: 59), settings: settings).day.date == friday)
-    #expect(calendar.widgetDay(at: settings.cutoff(on: friday), settings: settings).day.date == monday)
-    #expect(calendar.widgetDay(at: saturday.start, settings: settings).day.date == monday)
-    let next = calendar.widgetDay(at: settings.cutoff(on: monday), settings: settings)
+    #expect(calendar.widgetDay(at: friday.time(hour: 14, minute: 59, in: pacific), settings: settings, in: pacific).day.date == friday)
+    #expect(calendar.widgetDay(at: settings.cutoff(on: friday, in: pacific), settings: settings, in: pacific).day.date == monday)
+    #expect(calendar.widgetDay(at: saturday.start(in: pacific), settings: settings, in: pacific).day.date == monday)
+    let next = calendar.widgetDay(at: settings.cutoff(on: monday, in: pacific), settings: settings, in: pacific)
     #expect(next.day.date == january)
     #expect(next.day.lunch == .unpublished)
     #expect(next.day.schedule.day == .one)
-    #expect(calendar.widgetDay(at: date("2027-01-05").start, settings: settings).period == .noUpcomingDay)
-    #expect(calendar.widgetDay(at: settings.cutoff(on: january), settings: settings).day.date == january)
-    #expect(CalendarContent().widgetDay(at: friday.start, settings: settings).period == .noUpcomingDay)
+    #expect(calendar.widgetDay(at: date("2027-01-05").start(in: pacific), settings: settings, in: pacific).period == .noUpcomingDay)
+    #expect(calendar.widgetDay(at: settings.cutoff(on: january, in: pacific), settings: settings, in: pacific).day.date == january)
+    #expect(CalendarContent().widgetDay(at: friday.start(in: pacific), settings: settings, in: pacific).period == .noUpcomingDay)
 
-    settings.cutoffHour = 17
-    #expect(calendar.widgetDay(at: friday.time(hour: 16, minute: 0), settings: settings).day.date == friday)
+    settings.cutoffHour = 22
+    let fridayNight = friday.time(hour: 21, minute: 59, in: pacific)
+    #expect(SchoolDate(fridayNight) == saturday)
+    #expect(calendar.widgetDay(at: fridayNight, settings: settings, in: pacific).day.date == friday)
+    let localCutoff = try #require(ISO8601DateFormatter().date(from: "2026-12-19T06:00:00Z"))
+    #expect(settings.cutoff(on: friday, in: pacific) == localCutoff)
+    #expect(calendar.widgetDay(at: localCutoff, settings: settings, in: pacific).day.date == monday)
     settings.rolloverEnabled = false
-    #expect(calendar.widgetDay(at: saturday.start, settings: settings).day.date == saturday)
+    #expect(calendar.widgetDay(at: saturday.start(in: pacific), settings: settings, in: pacific).day.date == saturday)
 }
 
-@Test func transitionsUseEasternCivilDates() throws {
+@Test func transitionsUseLocalCivilDates() throws {
     let calendar = try content()
     let friday = date("2026-12-18")
     let monday = date("2026-12-21")
     var settings = FamilySettings()
-    let timeline = calendar.widgetTransitions(from: friday.start, settings: settings)
-    #expect(timeline.map(\.date) == [friday.start, settings.cutoff(on: friday), monday.start, settings.cutoff(on: monday)])
+    let timeline = calendar.widgetTransitions(from: friday.start(in: pacific), settings: settings, in: pacific)
+    #expect(timeline.map(\.date) == [friday.start(in: pacific), settings.cutoff(on: friday, in: pacific),
+                                     monday.start(in: pacific), settings.cutoff(on: monday, in: pacific)])
     #expect(timeline.map(\.content.period) == [.today, .nextSchoolDay, .today, .nextSchoolDay])
 
     let springForward = date("2027-03-14")
@@ -281,8 +291,8 @@ private func content() throws -> CalendarContent {
     #expect(fallBack.time(hour: 15, minute: 0).timeIntervalSince(fallBack.start) == 16 * 3600)
 
     settings.rolloverEnabled = false
-    let daily = calendar.widgetTransitions(from: springForward.start, settings: settings, days: 3)
-    #expect(daily.map(\.date) == (0...2).map { springForward.addingDays($0).start })
+    let daily = calendar.widgetTransitions(from: springForward.start(in: pacific), settings: settings, days: 3, in: pacific)
+    #expect(daily.map(\.date) == (0...2).map { springForward.addingDays($0).start(in: pacific) })
 }
 
 @Test func monthBoundariesAndWidgetLinks() {

@@ -51,7 +51,7 @@ final class CalendarModel {
         if let id = ProcessInfo.processInfo.environment["BEARFEED_TEST_FAMILY"], UUID(uuidString: id) != nil {
             let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: FeedStore.groupID)
             let directory = group?.appending(path: "UITests").appending(path: id)
-            let today = SchoolDate(now).weekdayOnOrAfter
+            let today = SchoolDate(now, in: .current).weekdayOnOrAfter
             let dayWithoutLunch = today.addingDays(1).weekdayOnOrAfter
             let unpublishedDay = dayWithoutLunch.addingMonths(1).weekdayOnOrAfter
             let extraMonth = dayWithoutLunch.monthKey == today.monthKey

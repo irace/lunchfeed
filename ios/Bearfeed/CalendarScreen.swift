@@ -1,5 +1,6 @@
 import BearfeedCore
 import SwiftUI
+import WidgetKit
 
 struct CalendarScreen: View {
     private enum Sheet: Identifiable {
@@ -18,18 +19,23 @@ struct CalendarScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = CalendarModel()
     @State private var now = CalendarModel.now
+    @State private var timeZone = TimeZone.current
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
     @State private var showUnpublishedMonths = false
     @State private var sheet: Sheet?
     @State private var presentationHeight: CGFloat = 0
 
-    private var today: SchoolDate { SchoolDate(now) }
+    private var today: SchoolDate { SchoolDate(now, in: timeZone) }
     private var publishedMonths: Set<String> { model.content.menu?.publishedMonths ?? [] }
     private var scrollAnimation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.4) }
 
+    private var nextMidnight: Date? {
+        scenePhase == .active ? today.addingDays(1).start(in: timeZone) : nil
+    }
+
     private var nextHeaderCutoff: Date? {
         guard scenePhase == .active, today.isWeekday, model.settings.rolloverEnabled else { return nil }
-        let cutoff = model.settings.cutoff(on: today)
+        let cutoff = model.settings.cutoff(on: today, in: timeZone)
         return cutoff > now ? cutoff : nil
     }
 
@@ -97,21 +103,25 @@ struct CalendarScreen: View {
                 }
             }
         }
+        .environment(\.timeZone, timeZone)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { presentationHeight = $0 }
         .onChange(of: model.settings) { now = CalendarModel.now }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+            updateClock()
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            now = CalendarModel.now
-            model.updateFavoriteMealNotifications()
+            updateClock()
             Task { await model.refresh() }
-            while !Task.isCancelled {
-                let nextMidnight = today.addingDays(1).start
-                do {
-                    try await Task.sleep(for: .seconds(max(1, nextMidnight.timeIntervalSince(CalendarModel.now))))
-                } catch { return }
-                now = CalendarModel.now
-                await model.refresh()
-            }
+        }
+        .task(id: nextMidnight) {
+            guard let midnight = nextMidnight else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, midnight.timeIntervalSince(CalendarModel.now))))
+            } catch { return }
+            guard !Task.isCancelled else { return }
+            now = max(midnight, CalendarModel.now)
+            Task { await model.refresh() }
         }
         .task(id: nextHeaderCutoff) {
             guard let cutoff = nextHeaderCutoff else { return }
@@ -128,6 +138,16 @@ struct CalendarScreen: View {
         }
     }
 
+    private func updateClock() {
+        let currentTimeZone = TimeZone.current
+        if timeZone != currentTimeZone {
+            timeZone = currentTimeZone
+            WidgetCenter.shared.reloadTimelines(ofKind: FeedStore.widgetKind)
+        }
+        now = CalendarModel.now
+        model.updateFavoriteMealNotifications()
+    }
+
     private var statusBarTapHandler: some View {
         StatusBarScrollHandler(enabled: sheet == nil, action: revealToday)
             .frame(height: 0)
@@ -137,7 +157,7 @@ struct CalendarScreen: View {
     private var schoolHeader: some View {
         Group {
             if today.isWeekday, model.content.menu != nil || model.content.schedule != nil {
-                SchoolDayHeader(summary: model.content.widgetDay(at: now, settings: model.settings))
+                SchoolDayHeader(summary: model.content.widgetDay(at: now, settings: model.settings, in: timeZone))
                     .padding(16)
             } else {
                 compactSchoolHeader

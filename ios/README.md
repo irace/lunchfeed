@@ -7,7 +7,7 @@ listed** open details when they also have an event from an optional category.
 Scheduled cycle days have a yellow day badge.
 Longer days open at half height. Scroll through the details or tap the handle
 to expand those days.
-The list uses Eastern time and defaults to months with published menus, starting
+The list uses the device’s date and defaults to months with published menus, starting
 with the current month. Tap **Show more months** at the end of the list to see
 weeks through the last month with a menu, cycle day, or enabled event. Tap **Today** to return to
 today’s row when it’s visible. Pull down to refresh. On weekdays the header
@@ -36,7 +36,7 @@ keeps profiles and widget preferences on this device.
 
 In **Settings**, turn on **Favorite Meal Reminders** and allow notifications.
 Bearfeed schedules one reminder per matching day for the previous evening at
-7:00 p.m. Eastern by default. Change the time under **Send at**. Pending
+7:00 p.m. in the device’s time zone by default. Change the time under **Send at**. Pending
 reminders update as Bearfeed loads the menu or saves changes to favorites.
 Turning reminders off cancels upcoming alerts. Open Bearfeed when a new menu
 is published so it can schedule reminders for the new dates.
@@ -49,7 +49,7 @@ sizes show the bear doing one of the displayed day’s specials when a matching
 illustration is available. The choice varies by date when several illustrated
 specials are scheduled. Tap either widget to open its date details.
 
-By default the weekday header and widgets advance at 3:00 p.m. Eastern,
+By default the weekday header and widgets advance at 3:00 p.m. in the device’s time zone,
 following Osborn’s published schedule. Widgets also skip ahead on weekends and
 school breaks. Change the time under **School Day Rollover** or turn off
 **Show next school day** to keep the featured day on today’s date. Both can

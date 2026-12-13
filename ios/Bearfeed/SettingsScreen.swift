@@ -5,6 +5,7 @@ import UserNotifications
 struct SettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.timeZone) private var timeZone
     let model: CalendarModel
     private let timePickerDate = SchoolDate(id: "2026-01-15")!
 
@@ -53,13 +54,12 @@ struct SettingsScreen: View {
                     })
                     if model.settings.rolloverEnabled {
                         DatePicker("Switch at", selection: cutoff, displayedComponents: .hourAndMinute)
-                            .environment(\.timeZone, SchoolDate.timeZone)
-                            .environment(\.calendar, SchoolDate.calendar)
+                            .environment(\.calendar, pickerCalendar)
                     }
                 } header: {
                     Text("School Day Rollover")
                 } footer: {
-                    Text("The weekday header and widgets switch to the next school day at this Eastern time. Widgets also look ahead on days off.")
+                    Text("The weekday header and widgets switch to the next school day at this time. Widgets also look ahead on days off.")
                 }
 
                 Section {
@@ -118,11 +118,17 @@ struct SettingsScreen: View {
         .navigationTitle("School Calendar")
     }
 
+    private var pickerCalendar: Calendar {
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+        return calendar
+    }
+
     private var cutoff: Binding<Date> {
         Binding {
-            model.settings.cutoff(on: timePickerDate)
+            model.settings.cutoff(on: timePickerDate, in: timeZone)
         } set: { time in
-            let components = SchoolDate.calendar.dateComponents([.hour, .minute], from: time)
+            let components = pickerCalendar.dateComponents([.hour, .minute], from: time)
             guard let hour = components.hour, let minute = components.minute else { return }
             update {
                 $0.cutoffHour = hour
@@ -144,8 +150,7 @@ struct SettingsScreen: View {
             })
             if model.settings.favoriteMealReminders.enabled {
                 DatePicker("Send at", selection: reminderTime, displayedComponents: .hourAndMinute)
-                    .environment(\.timeZone, SchoolDate.timeZone)
-                    .environment(\.calendar, SchoolDate.calendar)
+                    .environment(\.calendar, pickerCalendar)
 
                 switch notifications.authorization {
                 case .notDetermined:
@@ -171,15 +176,15 @@ struct SettingsScreen: View {
         } header: {
             Text("Favorite Meal Reminders")
         } footer: {
-            Text("Get one notification the evening before a favorite meal. Times are Eastern.")
+            Text("Get one notification the evening before a favorite meal.")
         }
     }
 
     private var reminderTime: Binding<Date> {
         Binding {
-            model.settings.favoriteMealReminders.time(on: timePickerDate)
+            model.settings.favoriteMealReminders.time(on: timePickerDate, in: timeZone)
         } set: { time in
-            let components = SchoolDate.calendar.dateComponents([.hour, .minute], from: time)
+            let components = pickerCalendar.dateComponents([.hour, .minute], from: time)
             guard let hour = components.hour, let minute = components.minute else { return }
             update {
                 $0.favoriteMealReminders.hour = hour
@@ -190,7 +195,7 @@ struct SettingsScreen: View {
 
     private var reminderDateFormat: Date.FormatStyle {
         var format = Date.FormatStyle(date: .abbreviated, time: .shortened)
-        format.timeZone = SchoolDate.timeZone
+        format.timeZone = timeZone
         return format
     }
 

@@ -103,8 +103,8 @@ public struct FamilySettings: Codable, Equatable, Sendable {
         schoolCalendarVisibility = try values.decodeIfPresent([String: Bool].self, forKey: .schoolCalendarVisibility) ?? [:]
     }
 
-    public func cutoff(on date: SchoolDate) -> Date {
-        date.time(hour: cutoffHour, minute: cutoffMinute)
+    public func cutoff(on date: SchoolDate, in timeZone: TimeZone = .current) -> Date {
+        date.time(hour: cutoffHour, minute: cutoffMinute, in: timeZone)
     }
 }
 
@@ -219,11 +219,11 @@ public struct CalendarContent: Equatable, Sendable {
                            events: schoolEvents(on: date, settings: settings))
     }
 
-    public func widgetDay(at now: Date, settings: FamilySettings) -> WidgetDay {
-        let today = SchoolDate(now)
+    public func widgetDay(at now: Date, settings: FamilySettings, in timeZone: TimeZone = .current) -> WidgetDay {
+        let today = SchoolDate(now, in: timeZone)
         let current = day(today, settings: settings)
         guard settings.rolloverEnabled else { return WidgetDay(day: current, period: .today) }
-        if current.schedule.day != nil && now < settings.cutoff(on: today) {
+        if current.schedule.day != nil && now < settings.cutoff(on: today, in: timeZone) {
             return WidgetDay(day: current, period: .today)
         }
         if let next = schedule?.nextDate(after: today) {
@@ -232,14 +232,16 @@ public struct CalendarContent: Equatable, Sendable {
         return WidgetDay(day: current, period: .noUpcomingDay)
     }
 
-    public func widgetTransitions(from now: Date, settings: FamilySettings, days: Int = 7) -> [WidgetTransition] {
-        let today = SchoolDate(now)
-        var entries = [WidgetTransition(date: now, content: widgetDay(at: now, settings: settings))]
+    public func widgetTransitions(from now: Date, settings: FamilySettings, days: Int = 7,
+                                  in timeZone: TimeZone = .current) -> [WidgetTransition] {
+        let today = SchoolDate(now, in: timeZone)
+        var entries = [WidgetTransition(date: now, content: widgetDay(at: now, settings: settings, in: timeZone))]
         for offset in 0..<days {
             let date = today.addingDays(offset)
-            let boundaries = settings.rolloverEnabled ? [date.start, settings.cutoff(on: date)] : [date.start]
+            let start = date.start(in: timeZone)
+            let boundaries = settings.rolloverEnabled ? [start, settings.cutoff(on: date, in: timeZone)] : [start]
             for time in boundaries where time > now {
-                let content = widgetDay(at: time, settings: settings)
+                let content = widgetDay(at: time, settings: settings, in: timeZone)
                 if entries.last?.content != content {
                     entries.append(WidgetTransition(date: time, content: content))
                 }

@@ -3,7 +3,9 @@ import Foundation
 /// A civil date in Osborn's school calendar.
 public struct SchoolDate: Hashable, Comparable, Sendable, Codable, Identifiable {
     public static let timeZone = TimeZone(identifier: "America/New_York")!
-    public static var calendar: Calendar {
+    public static var calendar: Calendar { calendar(in: timeZone) }
+
+    private static func calendar(in timeZone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         calendar.firstWeekday = 1
@@ -15,13 +17,17 @@ public struct SchoolDate: Hashable, Comparable, Sendable, Codable, Identifiable 
     public var day: Int { Self.calendar.component(.day, from: start) }
     public var weekday: Int { Self.calendar.component(.weekday, from: start) }
     public var isWeekday: Bool { (2...6).contains(weekday) }
-    public var start: Date {
+    public var start: Date { start(in: Self.timeZone) }
+
+    public func start(in timeZone: TimeZone) -> Date {
         let parts = id.split(separator: "-").compactMap { Int($0) }
-        return Self.calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))!
+        let calendar = Self.calendar(in: timeZone)
+        let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))!
+        return calendar.startOfDay(for: date)
     }
 
-    public init(_ date: Date) {
-        let parts = Self.calendar.dateComponents([.year, .month, .day], from: date)
+    public init(_ date: Date, in timeZone: TimeZone = Self.timeZone) {
+        let parts = Self.calendar(in: timeZone).dateComponents([.year, .month, .day], from: date)
         id = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
     }
 
@@ -82,9 +88,9 @@ public struct SchoolDate: Hashable, Comparable, Sendable, Codable, Identifiable 
         Self(Self.calendar.date(byAdding: .month, value: count, to: firstOfMonth.start)!)
     }
 
-    public func time(hour: Int, minute: Int) -> Date {
-        Self.calendar.date(bySettingHour: hour, minute: minute, second: 0, of: start,
-                           matchingPolicy: .nextTime, repeatedTimePolicy: .first)!
+    public func time(hour: Int, minute: Int, in timeZone: TimeZone = Self.timeZone) -> Date {
+        Self.calendar(in: timeZone).date(bySettingHour: hour, minute: minute, second: 0, of: start(in: timeZone),
+                                        matchingPolicy: .nextTime, repeatedTimePolicy: .first)!
     }
 
     public func formatted(_ format: Date.FormatStyle) -> String {
