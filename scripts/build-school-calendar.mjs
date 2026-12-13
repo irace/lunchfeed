@@ -78,7 +78,7 @@ export function buildSchoolCalendar(source, now = new Date()) {
   events.sort((a, b) => a.startDate.localeCompare(b.startDate)
     || (a.startsAt ?? "").localeCompare(b.startsAt ?? "") || a.id.localeCompare(b.id));
   if (new Set(events.map(({ id }) => id)).size !== events.length) throw new Error("Duplicate Osborn event IDs");
-  return { version: 1, categories, events };
+  return { version: 2, categories, events };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

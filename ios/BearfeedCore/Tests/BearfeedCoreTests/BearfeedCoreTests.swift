@@ -30,19 +30,21 @@ private let scheduleFixture = """
     """
 private let scheduleData = Data(scheduleFixture.replacingOccurrences(of: "\n", with: "\r\n").utf8)
 private let schoolCalendarFixture = """
-    {"version":1,"categories":[
+    {"version":2,"categories":[
       {"id":"schedule-changes","name":"Schedule Changes","defaultVisible":true},
       {"id":"pto-family-events","name":"PTO & Family Events","defaultVisible":false},
       {"id":"new-category","name":"New Category","defaultVisible":true}
     ],"events":[
-      {"id":"dismissal","title":"Early Dismissal – Parent Conferences, Grades K–5","categoryId":"schedule-changes",
+      {"id":"dismissal","title":"Early Dismissal – Parent Conferences, Grades K–5","categoryId":"schedule-changes","grades":["5"],
        "notice":"early-dismissal","startDate":"2026-12-23","endDateExclusive":"2026-12-24","startsAt":"2026-12-23T16:30:00.000Z"},
-      {"id":"recess","title":"No School – Winter Recess","categoryId":"schedule-changes",
+      {"id":"recess","title":"No School – Winter Recess","categoryId":"schedule-changes","grades":[],
        "notice":"closure","startDate":"2026-12-24","endDateExclusive":"2027-01-02"},
-      {"id":"book-fair","title":"Book Fair","categoryId":"pto-family-events",
+      {"id":"book-fair","title":"Book Fair","categoryId":"pto-family-events","grades":["2","4"],
        "startDate":"2026-12-19","endDateExclusive":"2026-12-21"},
-      {"id":"assembly","title":"Assembly","categoryId":"new-category",
-       "startDate":"2026-12-21","endDateExclusive":"2026-12-22"}
+      {"id":"assembly","title":"Assembly","categoryId":"new-category","grades":[],
+       "startDate":"2026-12-21","endDateExclusive":"2026-12-22"},
+      {"id":"concert","title":"Concert","categoryId":"new-category","grades":["2"],
+       "startDate":"2027-01-15","endDateExclusive":"2027-01-16"}
     ]}
     """
 private let schoolCalendarData = Data(schoolCalendarFixture.utf8)
@@ -90,6 +92,10 @@ private func content() throws -> CalendarContent {
     #expect(throws: FeedError.invalidSchoolCalendar) {
         try SchoolCalendar.parse(Data(schoolCalendarFixture.replacingOccurrences(of: "2027-01-02", with: "2026-12-20").utf8))
     }
+    let missingGrades = schoolCalendarFixture.replacingOccurrences(of: #","grades":[]"#, with: "")
+    #expect(throws: DecodingError.self) {
+        try SchoolCalendar.parse(Data(missingGrades.utf8))
+    }
 }
 
 @Test func schoolCalendarUsesFeedCategoriesAndLocalPreferences() throws {
@@ -114,6 +120,37 @@ private func content() throws -> CalendarContent {
     #expect(calendar.day(date("2026-12-20"), settings: settings).regularEvents.map(\.title) == ["Book Fair"])
     #expect(calendar.day(date("2026-12-21"), settings: settings).events.isEmpty)
     #expect(calendar.lastMonth(from: date("2026-12-18"), settings: settings) == date("2026-12-01"))
+    #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
+}
+
+@Test func schoolCalendarMatchesAnySelectedGrade() throws {
+    let calendar = CalendarContent(schoolCalendar: try SchoolCalendar.parse(schoolCalendarData))
+    let today = date("2026-12-18")
+    let saturday = date("2026-12-19")
+    let concert = date("2027-01-15")
+    var settings = FamilySettings()
+    settings.schoolCalendarVisibility = ["schedule-changes": false, "pto-family-events": true]
+    settings.children = [ChildProfile(), ChildProfile()]
+
+    #expect(calendar.schoolEvents(on: saturday, settings: settings).map(\.id) == ["book-fair"])
+    #expect(calendar.lastMonth(from: today, settings: settings) == concert.firstOfMonth)
+
+    settings.children[0].grade = .first
+    #expect(calendar.schoolEvents(on: saturday, settings: settings).isEmpty)
+    #expect(calendar.day(date("2026-12-21"), settings: settings).events.map(\.id) == ["assembly"])
+    #expect(calendar.lastMonth(from: today, settings: settings) == today.firstOfMonth)
+
+    settings.children[1].grade = .fourth
+    #expect(calendar.day(saturday, settings: settings).events.map(\.id) == ["book-fair"])
+    #expect(calendar.schoolEvents(on: concert, settings: settings).isEmpty)
+
+    settings.children[0].grade = .second
+    #expect(calendar.schoolEvents(on: concert, settings: settings).map(\.id) == ["concert"])
+    #expect(calendar.lastMonth(from: today, settings: settings) == concert.firstOfMonth)
+
+    settings.schoolCalendarVisibility = ["schedule-changes": true, "pto-family-events": false]
+    #expect(calendar.schoolEvents(on: saturday, settings: settings).isEmpty)
+    #expect(calendar.day(date("2026-12-23"), settings: settings).notices.map(\.id) == ["dismissal"])
     #expect(try JSONDecoder().decode(FamilySettings.self, from: JSONEncoder().encode(settings)) == settings)
 }
 
@@ -330,17 +367,20 @@ private func content() throws -> CalendarContent {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let legacyCalendar = #"{"requestedAt":0,"value":{"noticesByDate":{"2026-12-24":[{"kind":"schoolClosed","title":"Winter Recess"}]}}}"#
-    try Data(legacyCalendar.utf8).write(to: directory.appending(path: "school-calendar.json"))
+    let versionOne = schoolCalendarFixture.replacingOccurrences(of: #""version":2"#, with: #""version":1"#)
+    let legacyCalendar = """
+        {"requestedAt":0,"value":\(versionOne)}
+        """
+    try Data(legacyCalendar.utf8).write(to: directory.appending(path: "school-events.json"))
     let online = FeedStore(directory: directory) { url in
         if url.lastPathComponent == "osborn-school-calendar.json" { return schoolCalendarData }
         if url.pathExtension == "ics" { return scheduleData }
         return Data(december.utf8)
     }
-    #expect(online.cached().schoolCalendar?.events.first?.title == "Winter Recess")
-    let first = await online.refresh(maxAge: 0)
+    #expect(online.cached().schoolCalendar == nil)
+    let first = await online.refresh(maxAge: .infinity)
     #expect(!first.menuFailed && !first.scheduleFailed && !first.schoolCalendarFailed)
-    #expect(first.content.schoolCalendar?.events.count == 4)
+    #expect(first.content.schoolCalendar?.events.count == 5)
     #expect(online.cached() == first.content)
 
     let partiallyOnline = FeedStore(directory: directory) { url in

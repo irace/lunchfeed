@@ -39,8 +39,7 @@ public struct FeedStore: Sendable {
     public func cached() -> CalendarContent {
         CalendarContent(menu: read(Record<LunchMenu>.self, file: "menu.json")?.value,
                         schedule: read(Record<DaySchedule>.self, file: "schedule.json")?.value,
-                        schoolCalendar: read(Record<SchoolCalendar>.self, file: Self.schoolCalendarFile)?.value
-                            ?? legacySchoolCalendar())
+                        schoolCalendar: read(Record<SchoolCalendar>.self, file: Self.schoolCalendarFile)?.value)
     }
 
     public func refresh(previous: CalendarContent = .init(), maxAge: TimeInterval) async -> RefreshResult {
@@ -49,18 +48,12 @@ public struct FeedStore: Sendable {
         async let schedule = refresh(Self.scheduleURL, file: "schedule.json", maxAge: maxAge,
                                      previous: previous.schedule, parse: DaySchedule.parse)
         async let schoolCalendar = refresh(Self.schoolCalendarURL, file: Self.schoolCalendarFile, maxAge: maxAge,
-                                           previous: previous.schoolCalendar ?? legacySchoolCalendar(),
-                                           parse: SchoolCalendar.parse)
+                                           previous: previous.schoolCalendar, parse: SchoolCalendar.parse)
         let (menuResult, scheduleResult, calendarResult) = await (menu, schedule, schoolCalendar)
         return RefreshResult(content: CalendarContent(menu: menuResult.value, schedule: scheduleResult.value,
                                                       schoolCalendar: calendarResult.value),
                              menuFailed: menuResult.failed, scheduleFailed: scheduleResult.failed,
                              schoolCalendarFailed: calendarResult.failed)
-    }
-
-    private func legacySchoolCalendar() -> SchoolCalendar? {
-        let saved = read(Record<SchoolCalendar.LegacyCache>.self, file: "school-calendar.json")
-        return try? saved?.value.calendar()
     }
 
     private func refresh<Value: Codable & Sendable>(

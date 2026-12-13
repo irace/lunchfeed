@@ -96,6 +96,55 @@ final class CalendarUITests: XCTestCase {
     }
 
     @MainActor
+    func testChildGradeFiltersEnabledSchoolEvents() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
+        app.launchEnvironment["BEARFEED_TEST_SCHOOL_NOTICES"] = "1"
+        app.launch()
+
+        let today = app.buttons["school-day-2026-12-14"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        app.buttons["Settings"].tap()
+        app.buttons["School Calendar"].tap()
+        let category = app.switches["school-category-school-events"]
+        XCTAssertTrue(category.waitForExistence(timeout: 5))
+        category.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        XCTAssertEqual(category.value as? String, "1")
+        app.navigationBars["School Calendar"].buttons.firstMatch.tap()
+
+        app.buttons["Add Child"].tap()
+        let nickname = app.textFields["Nickname"]
+        XCTAssertTrue(nickname.waitForExistence(timeout: 5))
+        nickname.tap()
+        nickname.typeText("Sam")
+        let grade = app.buttons["child-grade-picker"]
+        grade.tap()
+        app.buttons["Grade 1"].tap()
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Sam"].waitForExistence(timeout: 5))
+        app.navigationBars["Settings"].buttons["Done"].tap()
+
+        XCTAssertFalse(today.label.contains("Guest Performance"))
+        XCTAssertTrue(today.label.contains("Book Fair"))
+        XCTAssertTrue(today.label.contains("Early Dismissal"))
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        XCTAssertFalse(today.label.contains("Guest Performance"))
+
+        app.buttons["Settings"].tap()
+        app.buttons["Sam"].tap()
+        grade.tap()
+        app.buttons["Grade 4"].tap()
+        app.buttons["Save"].tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        XCTAssertTrue(today.label.contains("Guest Performance"))
+    }
+
+    @MainActor
     func testSchoolHeaderRollsOverInForegroundAndStaysCompactOnWeekends() {
         continueAfterFailure = false
         let app = XCUIApplication()

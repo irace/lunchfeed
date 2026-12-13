@@ -19,7 +19,7 @@ struct SettingsScreen: View {
                 Section {
                     HStack(spacing: 12) {
                         BearMascot().frame(width: 58, height: 54)
-                        Text("Set each child’s specials and favorite meals.")
+                        Text("Set each child’s grade, specials, and favorite meals.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -242,6 +242,14 @@ private struct ChildEditor: View {
             Form {
                 TextField("Nickname", text: $child.name)
                     .textContentType(.nickname)
+                Picker("Grade", selection: $child.grade) {
+                    Text("Not set").tag(nil as SchoolGrade?)
+                    ForEach(SchoolGrade.allCases, id: \.self) { grade in
+                        Text(grade == .kindergarten ? "Kindergarten" : "Grade \(grade.rawValue)")
+                            .tag(Optional(grade))
+                    }
+                }
+                .accessibilityIdentifier("child-grade-picker")
 
                 Section("Specials") {
                     ForEach(CycleDay.allCases) { day in

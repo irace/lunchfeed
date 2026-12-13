@@ -85,7 +85,9 @@ data. The workflow reuses the cached file when only the PTO's generated
 calendar ID and download timestamps change.
 The same workflow reads the saved ICS and publishes the categorized
 [osborn-school-calendar.json](https://irace.me/lunchfeed/osborn-school-calendar.json)
-feed for Bearfeed. Edit the ordered title rules in
+feed for Bearfeed. Version 2 includes a `grades` array on every event, with
+codes from `K` through `5` extracted from explicit title references. An empty
+array leaves the event visible to all grades. Edit the ordered title rules in
 [`src/school-calendar-categories.mjs`](src/school-calendar-categories.mjs) to
 recategorize events. Keep category IDs stable because Bearfeed saves visibility
 preferences against them. A push that changes the rules on `main` runs the

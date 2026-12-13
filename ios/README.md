@@ -21,12 +21,17 @@ entries, including weekend dates with events. Tap an event's day for details.
 
 ## Children and widgets
 
-Open **Settings**, choose **Add Child**, and enter a nickname. Tap each day’s
-menu to select any combination of Gym, Music, Spanish, Art, and Library. Tap a
-selected special again to remove it. The weekday list shows an emoji for each
-of these specials. Previously entered specials stay on the child’s schedule and
-can be removed from the menu. Tap a child to edit their profile or swipe left
-on their row to remove it.
+Open **Settings**, choose **Add Child**, and enter a nickname. Set **Grade**
+from Kindergarten through Grade 5 to see grade-specific events for your
+children in enabled calendar categories. If every grade is **Not set**, the
+calendar shows events for all grades in those categories. Update each child’s
+grade when they advance.
+
+Tap each day’s menu to select any combination of Gym, Music, Spanish, Art, and
+Library. Tap a selected special again to remove it. The weekday list shows an
+emoji for each of these specials. Previously entered specials stay on the
+child’s schedule and can be removed from the menu. Tap a child to edit their
+profile or swipe left on their row to remove it.
 
 Under **Favorite Meals**, add as many names or phrases as you like for each
 child. For example, “Pizza” matches “Cheese Pizza” regardless of capitalization.

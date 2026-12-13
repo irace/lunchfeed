@@ -97,23 +97,23 @@ final class CalendarModel {
         let dayOff = today.addingDays(2).weekdayOnOrAfter
         let saturday = today.mondayOfWeek.addingDays(5)
         let notices = showNotices ? """
-            {"id":"dismissal","title":"Early Dismissal – Parent Conferences","categoryId":"schedule-changes",
+            {"id":"dismissal","title":"Early Dismissal – Parent Conferences","categoryId":"schedule-changes","grades":[],
              "notice":"early-dismissal","startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)",
              "startsAt":"\(today.time(hour: 11, minute: 30).formatted(.iso8601))"},
-            {"id":"break","title":"No School – Winter Recess","categoryId":"schedule-changes",
+            {"id":"break","title":"No School – Winter Recess","categoryId":"schedule-changes","grades":[],
              "notice":"closure","startDate":"\(dayOff.id)","endDateExclusive":"\(dayOff.addingDays(2).id)"},
-            {"id":"performance","title":"Guest Performance","categoryId":"school-events",
+            {"id":"performance","title":"Guest Performance","categoryId":"school-events","grades":["4"],
              "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)","location":"Osborn Hall"},
-            {"id":"book-fair","title":"Book Fair","categoryId":"school-events",
+            {"id":"book-fair","title":"Book Fair","categoryId":"school-events","grades":[],
              "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)",
              "startsAt":"\(today.time(hour: 9, minute: 0).formatted(.iso8601))"},
-            {"id":"art-show","title":"Student Art Show","categoryId":"school-events",
+            {"id":"art-show","title":"Student Art Show","categoryId":"school-events","grades":[],
              "startDate":"\(today.id)","endDateExclusive":"\(today.addingDays(1).id)"},
-            {"id":"weekend","title":"Weekend Performance","categoryId":"school-events",
+            {"id":"weekend","title":"Weekend Performance","categoryId":"school-events","grades":["4"],
              "startDate":"\(saturday.id)","endDateExclusive":"\(saturday.addingDays(1).id)"}
             """ : ""
         return Data("""
-            {"version":1,"categories":[
+            {"version":2,"categories":[
               {"id":"schedule-changes","name":"Schedule Changes","defaultVisible":true},
               {"id":"school-events","name":"School Events","defaultVisible":false}
             ],"events":[\(notices)]}

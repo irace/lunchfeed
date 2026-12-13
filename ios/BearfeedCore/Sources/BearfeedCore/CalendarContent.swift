@@ -39,20 +39,31 @@ public enum SchoolSpecial: Hashable, Identifiable, Sendable, Codable {
     }
 }
 
+public enum SchoolGrade: String, CaseIterable, Codable, Sendable {
+    case kindergarten = "K"
+    case first = "1"
+    case second = "2"
+    case third = "3"
+    case fourth = "4"
+    case fifth = "5"
+}
+
 public struct ChildProfile: Codable, Equatable, Identifiable, Sendable {
     public var id = UUID()
     public var name = ""
+    public var grade: SchoolGrade?
     public var specials: [Int: [SchoolSpecial]] = [:]
     public var favoriteMeals: [String] = []
 
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case id, name, specials, favoriteMeals }
+    private enum CodingKeys: String, CodingKey { case id, name, grade, specials, favoriteMeals }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
         name = try values.decode(String.self, forKey: .name)
+        grade = try values.decodeIfPresent(SchoolGrade.self, forKey: .grade)
         favoriteMeals = try values.decodeIfPresent([String].self, forKey: .favoriteMeals) ?? []
         if let selections = try? values.decode([Int: [SchoolSpecial]].self, forKey: .specials) {
             specials = selections
@@ -85,6 +96,8 @@ public struct FamilySettings: Codable, Equatable, Sendable {
     public var cutoffMinute = 0
     public var favoriteMealReminders = FavoriteMealReminderSettings()
     public var schoolCalendarVisibility: [String: Bool] = [:]
+
+    var selectedGrades: Set<SchoolGrade> { Set(children.compactMap(\.grade)) }
 
     public init() {}
 
@@ -175,12 +188,14 @@ public struct CalendarContent: Equatable, Sendable {
         let firstMonth = today.firstOfMonth
         let menuMonth = menu?.publishedMonths.max().flatMap { SchoolDate(id: $0 + "-01") }
         let scheduleMonth = schedule?.lastDate?.firstOfMonth
-        let calendarMonth = schoolCalendar?.lastDate(visibility: settings.schoolCalendarVisibility)?.firstOfMonth
+        let calendarMonth = schoolCalendar?.lastDate(visibility: settings.schoolCalendarVisibility,
+                                                     grades: settings.selectedGrades)?.firstOfMonth
         return max(firstMonth, menuMonth ?? firstMonth, scheduleMonth ?? firstMonth, calendarMonth ?? firstMonth)
     }
 
     public func schoolEvents(on date: SchoolDate, settings: FamilySettings) -> [SchoolCalendarEvent] {
-        schoolCalendar?.events(on: date, visibility: settings.schoolCalendarVisibility) ?? []
+        schoolCalendar?.events(on: date, visibility: settings.schoolCalendarVisibility,
+                               grades: settings.selectedGrades) ?? []
     }
 
     public func day(_ date: SchoolDate, settings: FamilySettings) -> CalendarDay {
