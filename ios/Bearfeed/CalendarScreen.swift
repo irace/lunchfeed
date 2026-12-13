@@ -59,10 +59,14 @@ struct CalendarScreen: View {
     private var refreshError: LocalizedStringKey? {
         switch (model.menuFailed, model.scheduleFailed, model.schoolCalendarFailed) {
         case (false, false, false): nil
-        case (true, false, false): "Couldn’t update the lunch menu."
-        case (false, true, false): "Couldn’t update the day schedule."
-        case (false, false, true): "Couldn’t update the school calendar."
-        default: "Couldn’t update school days."
+        case (true, false, false):
+            model.lastRefreshWasRetry ? "Still couldn’t update the lunch menu." : "Couldn’t update the lunch menu."
+        case (false, true, false):
+            model.lastRefreshWasRetry ? "Still couldn’t update the day schedule." : "Couldn’t update the day schedule."
+        case (false, false, true):
+            model.lastRefreshWasRetry ? "Still couldn’t update the school calendar." : "Couldn’t update the school calendar."
+        default:
+            model.lastRefreshWasRetry ? "Still couldn’t update school days." : "Couldn’t update school days."
         }
     }
 
@@ -190,16 +194,26 @@ struct CalendarScreen: View {
 
     private func refreshStatus(_ message: LocalizedStringKey) -> some View {
         HStack {
-            Text(message)
-            Spacer()
-            Button("Retry") { Task { await model.refresh(force: true) } }
-                .disabled(model.refreshing)
+            if model.refreshing {
+                ProgressView("Refreshing school days…")
+                    .controlSize(.small)
+                    .accessibilityIdentifier("school-refresh-progress")
+            } else {
+                Text(message)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    Task { await model.refresh(force: true) }
+                } label: {
+                    Text("Retry")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+            }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: 680)
+        .frame(maxWidth: 680, minHeight: 44, alignment: .leading)
         .padding(.horizontal)
-        .padding(.vertical, 7)
     }
 
     private var schoolDays: some View {

@@ -2,6 +2,27 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testRetryShowsProgressAndReportsAnotherCalendarFailure() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
+        app.launchEnvironment["BEARFEED_TEST_CALENDAR_UNAVAILABLE"] = "1"
+        app.launch()
+
+        let retry = app.buttons["Retry"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Couldn’t update the school calendar."].exists)
+
+        retry.tap()
+        let progress = app.descendants(matching: .any)["school-refresh-progress"]
+        XCTAssertTrue(progress.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Still couldn’t update the school calendar."].waitForExistence(timeout: 10))
+        XCTAssertTrue(retry.exists)
+        XCTAssertTrue(app.buttons["school-day-2026-12-14"].label.contains("Grilled Cheese"))
+    }
+
+    @MainActor
     func testStatusBarTapReturnsToToday() {
         continueAfterFailure = false
         let app = XCUIApplication()

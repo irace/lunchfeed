@@ -36,6 +36,7 @@ final class CalendarModel {
     private(set) var content: CalendarContent
     private(set) var settings: FamilySettings
     private(set) var refreshing = false
+    private(set) var lastRefreshWasRetry = false
     private(set) var menuFailed = false
     private(set) var scheduleFailed = false
     private(set) var schoolCalendarFailed = false
@@ -57,10 +58,15 @@ final class CalendarModel {
             let extraMonth = dayWithoutLunch.monthKey == today.monthKey
                 ? "" : #",{"school":"Osborn","month":"\#(dayWithoutLunch.monthKey)","days":{}}"#
             let offline = ProcessInfo.processInfo.environment["BEARFEED_TEST_OFFLINE"] == "1"
+            let calendarUnavailable = ProcessInfo.processInfo.environment["BEARFEED_TEST_CALENDAR_UNAVAILABLE"] == "1"
             let showNotices = ProcessInfo.processInfo.environment["BEARFEED_TEST_SCHOOL_NOTICES"] == "1"
             return FeedStore(directory: directory) { url in
                 if offline { throw URLError(.notConnectedToInternet) }
                 if url.lastPathComponent == "osborn-school-calendar.json" {
+                    if calendarUnavailable {
+                        try await Task.sleep(for: .seconds(3))
+                        throw URLError(.cannotConnectToHost)
+                    }
                     return Self.schoolCalendarFixture(for: today, showNotices: showNotices)
                 }
                 if url.pathExtension == "ics" {
@@ -129,6 +135,7 @@ final class CalendarModel {
         let result = await store.refresh(previous: content, maxAge: force ? 0 : 15 * 60)
         guard !Task.isCancelled else { return }
         content = result.content
+        lastRefreshWasRetry = force && (menuFailed || scheduleFailed || schoolCalendarFailed)
         menuFailed = result.menuFailed
         scheduleFailed = result.scheduleFailed
         schoolCalendarFailed = result.schoolCalendarFailed
