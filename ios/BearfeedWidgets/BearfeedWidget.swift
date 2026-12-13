@@ -132,14 +132,7 @@ struct SchoolDayWidgetView: View {
 
     private var dateHeader: some View {
         VStack(alignment: .leading, spacing: 2) {
-            switch entry.content.period {
-            case .today:
-                Text("Today")
-            case .nextSchoolDay:
-                Text("Next school day")
-            case .noUpcomingDay:
-                Text("Next school day unavailable")
-            }
+            entry.content.period.label
             Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                 .foregroundStyle(.white.opacity(0.85))
         }
@@ -152,22 +145,11 @@ struct SchoolDayWidgetView: View {
     }
 
     private var mascot: some View {
-        bearImage
+        Image.bear(for: day.widgetSpecial)
             .resizable()
             .widgetAccentedRenderingMode(.desaturated)
             .scaledToFit()
             .accessibilityHidden(true)
-    }
-
-    private var bearImage: Image {
-        switch day.widgetSpecial {
-        case .gym?: Image(.bearGym)
-        case .music?: Image(.bearMusic)
-        case .spanish?: Image(.bearSpanish)
-        case .art?: Image(.bearArt)
-        case .library?: Image(.bearLibrary)
-        case .custom?, nil: Image(.bear)
-        }
     }
 
     private var lunch: some View {
@@ -207,9 +189,7 @@ struct SchoolDayWidgetView: View {
     private func specialRows(count: Int, gap: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: gap) {
             ForEach(day.specials.prefix(count)) { special in
-                let label = day.showsChildNames
-                    ? Text("\(special.name) · \(special.activityNames)") : Text(special.activityNames)
-                label
+                special.label(showName: day.showsChildNames)
                     .lineLimit(1)
                     .frame(height: specialRowHeight)
                     .privacySensitive()

@@ -7,11 +7,42 @@ extension Color {
 }
 
 struct BearMascot: View {
+    var special: SchoolSpecial? = nil
+
     var body: some View {
-        Image(.bear)
+        Image.bear(for: special)
             .resizable()
             .scaledToFit()
             .accessibilityHidden(true)
+    }
+}
+
+extension Image {
+    static func bear(for special: SchoolSpecial?) -> Image {
+        switch special {
+        case .gym?: Image(.bearGym)
+        case .music?: Image(.bearMusic)
+        case .spanish?: Image(.bearSpanish)
+        case .art?: Image(.bearArt)
+        case .library?: Image(.bearLibrary)
+        case .custom?, nil: Image(.bear)
+        }
+    }
+}
+
+extension WidgetDay.Period {
+    var label: Text {
+        switch self {
+        case .today: Text("Today")
+        case .nextSchoolDay: Text("Next school day")
+        case .noUpcomingDay: Text("Next school day unavailable")
+        }
+    }
+}
+
+extension ChildSpecial {
+    func label(showName: Bool) -> Text {
+        showName ? Text("\(name) · \(activityNames)") : Text(activityNames)
     }
 }
 

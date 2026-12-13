@@ -2,6 +2,36 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testSchoolHeaderRollsOverInForegroundAndStaysCompactOnWeekends() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T19:59:38Z"
+        app.launch()
+
+        let headers = app.descendants(matching: .any).matching(identifier: "school-header")
+        let current = headers.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@",
+                                                   "Today", "Grilled Cheese")).firstMatch
+        XCTAssertTrue(current.waitForExistence(timeout: 10))
+        XCTAssertTrue(current.label.contains("Day 1"))
+        let weekdayHeight = current.frame.height
+
+        let next = headers.matching(NSPredicate(format: "label CONTAINS %@", "Next school day")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 25))
+        XCTAssertTrue(next.label.contains("Tuesday"))
+        XCTAssertTrue(next.label.contains("Day 6"))
+
+        app.terminate()
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-12T17:00:00Z"
+        app.launch()
+
+        let weekend = headers.matching(NSPredicate(format: "label CONTAINS %@", "Osborn Elementary")).firstMatch
+        XCTAssertTrue(weekend.waitForExistence(timeout: 10))
+        XCTAssertTrue(weekend.label.contains("Saturday"))
+        XCTAssertGreaterThan(weekdayHeight, weekend.frame.height + 40)
+    }
+
+    @MainActor
     func testFavoriteMealsAreSavedAndHighlightMatches() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -80,6 +110,7 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T17:00:00Z"
         app.launch()
 
         XCTAssertTrue(app.navigationBars["Bearfeed"].waitForExistence(timeout: 10))
@@ -115,6 +146,9 @@ final class CalendarUITests: XCTestCase {
         addChild("Sam", specials: ["Art", "Library"], in: app)
         app.navigationBars["Settings"].buttons["Done"].tap()
         app.buttons["Today"].tap()
+        let header = app.descendants(matching: .any).matching(identifier: "school-header").firstMatch
+        XCTAssertTrue(header.label.contains("Art, Library"))
+        XCTAssertFalse(header.label.contains("Sam"))
         XCTAssertTrue(meal.label.contains("Art, Library"))
         XCTAssertFalse(meal.label.contains("Sam"))
         meal.tap()
@@ -134,6 +168,8 @@ final class CalendarUITests: XCTestCase {
 
         app.buttons["Today"].tap()
         XCTAssertTrue(meal.waitForExistence(timeout: 5))
+        XCTAssertTrue(header.label.contains("Sam · Art, Library"))
+        XCTAssertTrue(header.label.contains("Alex · Music, Spanish"))
         XCTAssertTrue(meal.label.contains("Sam"))
         XCTAssertTrue(meal.label.contains("Alex"))
         XCTAssertTrue(meal.label.contains("Art, Library"))

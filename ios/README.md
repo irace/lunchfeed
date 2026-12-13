@@ -10,7 +10,9 @@ to expand those days.
 The list uses Eastern time and defaults to months with published menus, starting
 with the current month. Tap **Show more months** at the end of the list to see
 weeks through the last month covered by either feed. Tap **Today** to return to
-today’s row when it’s visible. Pull down to refresh.
+today’s row when it’s visible. Pull down to refresh. On weekdays the header
+shows the featured school day’s lunch, cycle day, and specials with the matching
+bear. The compact school header appears on weekends.
 
 ## Children and widgets
 
@@ -42,12 +44,12 @@ sizes show the bear doing one of the displayed day’s specials when a matching
 illustration is available. The choice varies by date when several illustrated
 specials are scheduled. Tap either widget to open its date details.
 
-By default the widget advances at 3:00 p.m. Eastern and skips ahead on weekends
-and school breaks, following Osborn’s published schedule. Change the time under
-**Widget Rollover** or turn off **Show next school day** to keep the widget on
-today’s date. The widget can show a cycle day and specials before that date’s
-menu is published. iOS schedules widget redraws, so changes can appear after
-the selected time.
+By default the weekday header and widgets advance at 3:00 p.m. Eastern,
+following Osborn’s published schedule. Widgets also skip ahead on weekends and
+school breaks. Change the time under **School Day Rollover** or turn off
+**Show next school day** to keep the featured day on today’s date. Both can
+show a cycle day and specials before that date’s menu is published. iOS
+schedules widget redraws, so widget changes can appear after the selected time.
 
 ## Run locally
 

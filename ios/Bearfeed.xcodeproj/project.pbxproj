@@ -43,6 +43,10 @@
 			isa = "PBXBuildFile";
 			fileRef = BEAFEE000000000000000016 /* Assets.xcassets */;
 		};
+		BEAFEE000000000000000048 /* Specials.xcassets in Resources */ = {
+			isa = "PBXBuildFile";
+			fileRef = BEAFEE000000000000000044 /* Specials.xcassets */;
+		};
 		BEAFEE00000000000000002D /* BearfeedCore in Frameworks */ = {
 			isa = "PBXBuildFile";
 			productRef = BEAFEE00000000000000002C /* BearfeedCore */;
@@ -266,7 +270,6 @@
 			isa = "PBXGroup";
 			children = (
 				BEAFEE000000000000000013 /* BearfeedWidget.swift */,
-				BEAFEE000000000000000044 /* Specials.xcassets */,
 				BEAFEE000000000000000011 /* Info.plist */,
 				BEAFEE000000000000000012 /* BearfeedWidgets.entitlements */,
 			);
@@ -278,6 +281,7 @@
 			children = (
 				BEAFEE000000000000000015 /* BearfeedStyle.swift */,
 				BEAFEE000000000000000016 /* Assets.xcassets */,
+				BEAFEE000000000000000044 /* Specials.xcassets */,
 			);
 			path = "Shared";
 			sourceTree = "<group>";
@@ -422,6 +426,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BEAFEE00000000000000002A /* Assets.xcassets in Resources */,
+				BEAFEE000000000000000048 /* Specials.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

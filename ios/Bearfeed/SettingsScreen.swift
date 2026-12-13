@@ -57,9 +57,9 @@ struct SettingsScreen: View {
                             .environment(\.calendar, SchoolDate.calendar)
                     }
                 } header: {
-                    Text("Widget Rollover")
+                    Text("School Day Rollover")
                 } footer: {
-                    Text("The widget looks ahead after the cutoff and on days off. Times are Eastern.")
+                    Text("The weekday header and widgets switch to the next school day at this Eastern time. Widgets also look ahead on days off.")
                 }
 
                 favoriteMealReminders

@@ -17,14 +17,21 @@ struct CalendarScreen: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model = CalendarModel()
-    @State private var today = SchoolDate(.now)
+    @State private var now = CalendarModel.now
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
     @State private var showUnpublishedMonths = false
     @State private var sheet: Sheet?
     @State private var presentationHeight: CGFloat = 0
 
+    private var today: SchoolDate { SchoolDate(now) }
     private var publishedMonths: Set<String> { model.content.menu?.publishedMonths ?? [] }
     private var scrollAnimation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.4) }
+
+    private var nextHeaderCutoff: Date? {
+        guard scenePhase == .active, today.isWeekday, model.settings.rolloverEnabled else { return nil }
+        let cutoff = model.settings.cutoff(on: today)
+        return cutoff > now ? cutoff : nil
+    }
 
     private var months: [SchoolDate] {
         let lastMonth = max(model.content.lastMonth(from: today), today.weekdayOnOrAfter.firstOfMonth)
@@ -79,19 +86,28 @@ struct CalendarScreen: View {
             }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { presentationHeight = $0 }
+        .onChange(of: model.settings) { now = CalendarModel.now }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            today = SchoolDate(.now)
+            now = CalendarModel.now
             model.updateFavoriteMealNotifications()
             Task { await model.refresh() }
             while !Task.isCancelled {
                 let nextMidnight = today.addingDays(1).start
                 do {
-                    try await Task.sleep(for: .seconds(max(1, nextMidnight.timeIntervalSinceNow)))
+                    try await Task.sleep(for: .seconds(max(1, nextMidnight.timeIntervalSince(CalendarModel.now))))
                 } catch { return }
-                today = SchoolDate(.now)
+                now = CalendarModel.now
                 await model.refresh()
             }
+        }
+        .task(id: nextHeaderCutoff) {
+            guard let cutoff = nextHeaderCutoff else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, cutoff.timeIntervalSince(CalendarModel.now))))
+            } catch { return }
+            guard !Task.isCancelled else { return }
+            now = max(cutoff, CalendarModel.now)
         }
         .onOpenURL { url in
             guard let date = SchoolDate(widgetURL: url) else { return }
@@ -101,25 +117,37 @@ struct CalendarScreen: View {
     }
 
     private var schoolHeader: some View {
+        Group {
+            if today.isWeekday, model.content.menu != nil || model.content.schedule != nil {
+                SchoolDayHeader(summary: model.content.widgetDay(at: now, settings: model.settings))
+                    .padding(16)
+            } else {
+                compactSchoolHeader
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+            }
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: 680)
+        .background(Color.bearForest, in: RoundedRectangle(cornerRadius: 20))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("school-header")
+    }
+
+    private var compactSchoolHeader: some View {
         HStack(spacing: 12) {
             BearMascot().frame(width: 67, height: 60)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Osborn Elementary")
                     .font(.headline)
-                    .foregroundStyle(.white)
                 Text(today.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                     .font(.subheadline)
                     .foregroundStyle(Color.bearGold)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .frame(maxWidth: 680)
-        .background(Color.bearForest, in: RoundedRectangle(cornerRadius: 20))
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
     }
 
     private var refreshStatus: some View {
@@ -228,6 +256,71 @@ struct CalendarScreen: View {
         let weekday = date.weekdayOnOrAfter
         guard let target = dates.first(where: { $0 >= weekday }) ?? dates.last else { return }
         listPosition.scrollTo(id: target, anchor: .top)
+    }
+}
+
+private struct SchoolDayHeader: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let summary: WidgetDay
+
+    private var day: CalendarDay { summary.day }
+    private let visibleSpecialCount = 2
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .top) {
+                    dateHeading
+                    Spacer(minLength: 8)
+                    artwork(size: 76)
+                }
+                lunchAndSpecials
+            }
+        } else {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    dateHeading
+                    lunchAndSpecials
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                artwork(size: 116)
+            }
+        }
+    }
+
+    private var dateHeading: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            summary.period.label
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.bearGold)
+            Text(day.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.85))
+        }
+    }
+
+    private var lunchAndSpecials: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            day.lunch.label
+                .font(.title2.bold())
+                .fixedSize(horizontal: false, vertical: true)
+
+            ForEach(day.specials.prefix(visibleSpecialCount)) { special in
+                special.label(showName: day.showsChildNames)
+            }
+            if day.specials.count > visibleSpecialCount {
+                Text("+\(day.specials.count - visibleSpecialCount) more")
+            }
+        }
+        .font(.subheadline)
+    }
+
+    private func artwork(size: CGFloat) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            if let cycle = day.schedule.day { CycleLabel(day: cycle) }
+            BearMascot(special: day.widgetSpecial)
+                .frame(width: size, height: size)
+        }
     }
 }
 

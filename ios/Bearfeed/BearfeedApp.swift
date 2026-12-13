@@ -15,6 +15,22 @@ struct BearfeedApp: App {
 
 @MainActor @Observable
 final class CalendarModel {
+    static var now: Date {
+        #if DEBUG
+        return .now.addingTimeInterval(testClockOffset)
+        #else
+        return .now
+        #endif
+    }
+
+    #if DEBUG
+    private static let testClockOffset: TimeInterval = {
+        guard let value = ProcessInfo.processInfo.environment["BEARFEED_TEST_NOW"],
+              let date = ISO8601DateFormatter().date(from: value) else { return 0 }
+        return date.timeIntervalSinceNow
+    }()
+    #endif
+
     private let store: FeedStore
     let favoriteMealNotifications = FavoriteMealNotifications()
     private(set) var content: CalendarContent
@@ -34,7 +50,7 @@ final class CalendarModel {
         if let id = ProcessInfo.processInfo.environment["BEARFEED_TEST_FAMILY"], UUID(uuidString: id) != nil {
             let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: FeedStore.groupID)
             let directory = group?.appending(path: "UITests").appending(path: id)
-            let today = SchoolDate(.now).weekdayOnOrAfter
+            let today = SchoolDate(now).weekdayOnOrAfter
             let dayWithoutLunch = today.addingDays(1).weekdayOnOrAfter
             let unpublishedDay = dayWithoutLunch.addingMonths(1).weekdayOnOrAfter
             let extraMonth = dayWithoutLunch.monthKey == today.monthKey
