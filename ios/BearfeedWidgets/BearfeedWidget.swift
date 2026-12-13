@@ -7,7 +7,6 @@ struct BearfeedWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: FeedStore.widgetKind, provider: SchoolDayProvider()) { entry in
             SchoolDayWidgetView(entry: entry)
-                .containerBackground(Color.bearForest, for: .widget)
                 .widgetURL(entry.content.day.date.widgetURL)
         }
         .configurationDisplayName("Bearfeed")
@@ -49,7 +48,7 @@ struct SchoolDayProvider: TimelineProvider {
         }
     }
 
-    static func previewEntry() -> SchoolDayEntry {
+    static func previewEntry(favoriteMeal: Bool = false) -> SchoolDayEntry {
         let timeZone = TimeZone.current
         let date = SchoolDate(.now, in: timeZone)
         let menu = try? LunchMenu.parse(Data("""
@@ -71,6 +70,7 @@ struct SchoolDayProvider: TimelineProvider {
             var child = ChildProfile()
             child.name = name
             child.specials[3] = specials
+            if favoriteMeal && name == "Sam" { child.favoriteMeals = ["Grilled Cheese"] }
             return child
         }
         let start = date.start(in: timeZone)
@@ -83,10 +83,15 @@ struct SchoolDayProvider: TimelineProvider {
 struct SchoolDayWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
     @ScaledMetric(relativeTo: .caption2) private var specialRowHeight: CGFloat = 14
     let entry: SchoolDayEntry
 
     private var day: CalendarDay { entry.content.day }
+    private var isFavorite: Bool { !day.favoriteChildren.isEmpty }
+    private var usesGoldBackground: Bool { isFavorite && renderingMode == .fullColor && showsContainerBackground }
+    private var textColor: Color { usesGoldBackground ? .bearForest : .white }
+    private var headingColor: Color { usesGoldBackground ? .bearForest : .bearGold }
 
     var body: some View {
         Group {
@@ -105,8 +110,33 @@ struct SchoolDayWidgetView: View {
                 mediumLayout
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(textColor)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .containerBackground(for: .widget) { widgetBackground }
+    }
+
+    @ViewBuilder
+    private var widgetBackground: some View {
+        if isFavorite {
+            LinearGradient(colors: [Color(red: 1, green: 0.93, blue: 0.76), .bearGold],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .overlay(alignment: .bottomTrailing) {
+                    ZStack(alignment: .bottomTrailing) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: family == .systemSmall ? 62 : 88))
+                            .rotationEffect(.degrees(-16))
+                            .offset(x: 9, y: 14)
+                        Image(systemName: "star.fill")
+                            .font(.system(size: family == .systemSmall ? 14 : 18))
+                            .rotationEffect(.degrees(12))
+                            .offset(x: family == .systemSmall ? -54 : -78, y: -15)
+                    }
+                    .foregroundStyle(Color(red: 0.69, green: 0.39, blue: 0.10).opacity(0.22))
+                    .accessibilityHidden(true)
+                }
+        } else {
+            Color.bearForest
+        }
     }
 
     private var mediumLayout: some View {
@@ -134,12 +164,17 @@ struct SchoolDayWidgetView: View {
 
     private var dateHeader: some View {
         VStack(alignment: .leading, spacing: 2) {
-            entry.content.period.label
+            HStack(spacing: 4) {
+                entry.content.period.label
+                if isFavorite && !usesGoldBackground {
+                    Image(systemName: "star.fill").accessibilityHidden(true)
+                }
+            }
             Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(textColor.opacity(0.85))
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(Color.bearGold)
+        .foregroundStyle(headingColor)
         .widgetAccentable()
         .lineLimit(2)
         .minimumScaleFactor(0.8)
@@ -159,14 +194,15 @@ struct SchoolDayWidgetView: View {
             .font((family == .systemSmall ? Font.subheadline : .callout).bold())
             .lineLimit(3)
             .minimumScaleFactor(0.82)
-            .accessibilityLabel(Text("Lunch, \(day.lunch.label)"))
+            .accessibilityLabel(isFavorite ? Text("Favorite meal, \(day.lunch.label)") : Text("Lunch, \(day.lunch.label)"))
     }
 
     @ViewBuilder
     private var schedule: some View {
         if let cycle = day.schedule.day {
             if renderingMode == .fullColor {
-                CycleLabel(day: cycle)
+                CycleLabel(day: cycle, foregroundColor: usesGoldBackground ? .bearGold : .bearForest,
+                           backgroundColor: usesGoldBackground ? .bearForest : .bearGold)
             } else {
                 day.schedule.label.font(.caption.weight(.semibold)).widgetAccentable()
             }
@@ -174,7 +210,7 @@ struct SchoolDayWidgetView: View {
             day.schedule.label
                 .font(.caption2)
                 .lineLimit(2)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(textColor.opacity(0.85))
         }
     }
 
@@ -198,7 +234,7 @@ struct SchoolDayWidgetView: View {
             }
             if day.specials.count > count {
                 Text("+\(day.specials.count - count) more")
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(textColor.opacity(0.85))
                     .lineLimit(1)
                     .frame(height: specialRowHeight)
             }
@@ -217,4 +253,16 @@ struct SchoolDayWidgetView: View {
     BearfeedWidget()
 } timeline: {
     SchoolDayProvider.previewEntry()
+}
+
+#Preview("Favorite meal", as: .systemSmall) {
+    BearfeedWidget()
+} timeline: {
+    SchoolDayProvider.previewEntry(favoriteMeal: true)
+}
+
+#Preview("Favorite meal", as: .systemMedium) {
+    BearfeedWidget()
+} timeline: {
+    SchoolDayProvider.previewEntry(favoriteMeal: true)
 }

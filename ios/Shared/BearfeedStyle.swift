@@ -61,14 +61,16 @@ extension SchoolCalendarEvent {
 
 struct CycleLabel: View {
     let day: CycleDay
+    var foregroundColor: Color = .bearForest
+    var backgroundColor: Color = .bearGold
 
     var body: some View {
         Text("Day \(day.rawValue)")
             .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.bearForest)
+            .foregroundStyle(foregroundColor)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(Color.bearGold, in: Capsule())
+            .background(backgroundColor, in: Capsule())
             .fixedSize()
     }
 }

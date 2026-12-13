@@ -278,10 +278,15 @@ private func content() throws -> CalendarContent {
     let friday = date("2026-12-18")
     let monday = date("2026-12-21")
     var settings = FamilySettings()
+    var child = ChildProfile()
+    child.name = "Sam"
+    child.favoriteMeals = ["Pasta"]
+    settings.children = [child]
     let timeline = calendar.widgetTransitions(from: friday.start(in: pacific), settings: settings, in: pacific)
     #expect(timeline.map(\.date) == [friday.start(in: pacific), settings.cutoff(on: friday, in: pacific),
                                      monday.start(in: pacific), settings.cutoff(on: monday, in: pacific)])
     #expect(timeline.map(\.content.period) == [.today, .nextSchoolDay, .today, .nextSchoolDay])
+    #expect(timeline.map(\.content.day.favoriteChildren) == [[], ["Sam"], ["Sam"], []])
 
     let springForward = date("2027-03-14")
     let fallBack = date("2027-11-07")
