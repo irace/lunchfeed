@@ -6,6 +6,7 @@ public struct FeedStore: Sendable {
 
     private static let menuURL = URL(string: "https://irace.me/lunchfeed/rye-lunch-latest.json")!
     private static let scheduleURL = URL(string: "https://irace.me/lunchfeed/osborn-day-schedule.ics")!
+    private static let schoolCalendarURL = URL(string: "https://irace.me/lunchfeed/osborn-school-calendar.ics")!
 
     private let directory: URL?
     private let load: @Sendable (URL) async throws -> Data
@@ -36,7 +37,8 @@ public struct FeedStore: Sendable {
 
     public func cached() -> CalendarContent {
         CalendarContent(menu: read(Record<LunchMenu>.self, file: "menu.json")?.value,
-                        schedule: read(Record<DaySchedule>.self, file: "schedule.json")?.value)
+                        schedule: read(Record<DaySchedule>.self, file: "schedule.json")?.value,
+                        schoolCalendar: read(Record<SchoolCalendar>.self, file: "school-calendar.json")?.value)
     }
 
     public func refresh(previous: CalendarContent = .init(), maxAge: TimeInterval) async -> RefreshResult {
@@ -44,9 +46,13 @@ public struct FeedStore: Sendable {
                                  previous: previous.menu, parse: LunchMenu.parse)
         async let schedule = refresh(Self.scheduleURL, file: "schedule.json", maxAge: maxAge,
                                      previous: previous.schedule, parse: DaySchedule.parse)
-        let (menuResult, scheduleResult) = await (menu, schedule)
-        return RefreshResult(content: CalendarContent(menu: menuResult.value, schedule: scheduleResult.value),
-                             menuFailed: menuResult.failed, scheduleFailed: scheduleResult.failed)
+        async let schoolCalendar = refresh(Self.schoolCalendarURL, file: "school-calendar.json", maxAge: maxAge,
+                                           previous: previous.schoolCalendar, parse: SchoolCalendar.parse)
+        let (menuResult, scheduleResult, calendarResult) = await (menu, schedule, schoolCalendar)
+        return RefreshResult(content: CalendarContent(menu: menuResult.value, schedule: scheduleResult.value,
+                                                      schoolCalendar: calendarResult.value),
+                             menuFailed: menuResult.failed, scheduleFailed: scheduleResult.failed,
+                             schoolCalendarFailed: calendarResult.failed)
     }
 
     private func refresh<Value: Codable & Sendable>(
@@ -116,6 +122,7 @@ public struct RefreshResult: Sendable {
     public let content: CalendarContent
     public let menuFailed: Bool
     public let scheduleFailed: Bool
+    public let schoolCalendarFailed: Bool
 }
 
 public extension SchoolDate {

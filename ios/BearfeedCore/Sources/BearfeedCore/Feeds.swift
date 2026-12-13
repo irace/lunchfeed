@@ -67,10 +67,7 @@ public struct DaySchedule: Codable, Equatable, Sendable {
 
     public static func parse(_ data: Data) throws -> Self {
         guard let text = String(data: data, encoding: .utf8) else { throw FeedError.invalidSchedule }
-        let unfolded = text.replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\n ", with: "")
-            .replacingOccurrences(of: "\n\t", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let unfolded = text.unfoldedICalendar
         guard unfolded.hasPrefix("BEGIN:VCALENDAR\n"), unfolded.hasSuffix("\nEND:VCALENDAR") else {
             throw FeedError.invalidSchedule
         }
@@ -100,5 +97,6 @@ public struct DaySchedule: Codable, Equatable, Sendable {
 public enum FeedError: Error {
     case invalidMenu
     case invalidSchedule
+    case invalidSchoolCalendar
     case invalidResponse
 }

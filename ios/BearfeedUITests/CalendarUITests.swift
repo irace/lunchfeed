@@ -2,6 +2,35 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testSchoolCalendarNoticesAppearOnAffectedWeekdays() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = "2026-12-14T17:00:00Z"
+        app.launchEnvironment["BEARFEED_TEST_SCHOOL_NOTICES"] = "1"
+        app.launch()
+
+        let dismissal = app.buttons["school-day-2026-12-14"]
+        XCTAssertTrue(dismissal.waitForExistence(timeout: 10))
+        XCTAssertTrue(dismissal.label.contains("Early Dismissal – Parent Conferences"))
+        XCTAssertTrue(dismissal.label.contains("11:30"))
+        XCTAssertTrue(dismissal.label.contains("Grilled Cheese"))
+
+        let closure = app.descendants(matching: .any).matching(identifier: "school-day-2026-12-16").firstMatch
+        let list = app.scrollViews.firstMatch
+        for _ in 0..<4 where !closure.isHittable { list.swipeUp() }
+        XCTAssertTrue(closure.label.contains("No School – Winter Recess"))
+        XCTAssertFalse(closure.label.contains("No lunch listed"))
+        XCTAssertFalse(app.buttons["school-day-2026-12-16"].exists)
+
+        app.buttons["Today"].tap()
+        dismissal.tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@",
+                                                            "Early Dismissal – Parent Conferences")).firstMatch.exists)
+    }
+
+    @MainActor
     func testSchoolHeaderRollsOverInForegroundAndStaysCompactOnWeekends() {
         continueAfterFailure = false
         let app = XCUIApplication()

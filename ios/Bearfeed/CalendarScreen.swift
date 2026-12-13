@@ -48,13 +48,24 @@ struct CalendarScreen: View {
             .flatMap(\.monthDates).filter(\.isWeekday)
     }
 
+    private var refreshError: LocalizedStringKey? {
+        switch (model.menuFailed, model.scheduleFailed, model.schoolCalendarFailed) {
+        case (false, false, false): nil
+        case (true, false, false): "Couldn’t update the lunch menu."
+        case (false, true, false): "Couldn’t update the day schedule."
+        case (false, false, true): "Couldn’t update the school calendar."
+        default: "Couldn’t update school days."
+        }
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 schoolHeader
-                if model.menuFailed || model.scheduleFailed {
-                    refreshStatus
-                } else if model.refreshing && model.content.menu == nil && model.content.schedule == nil {
+                if let refreshError {
+                    refreshStatus(refreshError)
+                } else if model.refreshing && model.content.menu == nil && model.content.schedule == nil
+                            && model.content.schoolCalendar == nil {
                     ProgressView("Loading school days…")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal)
@@ -150,15 +161,9 @@ struct CalendarScreen: View {
         }
     }
 
-    private var refreshStatus: some View {
+    private func refreshStatus(_ message: LocalizedStringKey) -> some View {
         HStack {
-            if model.menuFailed && model.scheduleFailed {
-                Text("Couldn’t update school days.")
-            } else if model.menuFailed {
-                Text("Couldn’t update the lunch menu.")
-            } else {
-                Text("Couldn’t update the day schedule.")
-            }
+            Text(message)
             Spacer()
             Button("Retry") { Task { await model.refresh(force: true) } }
                 .disabled(model.refreshing)
@@ -174,7 +179,7 @@ struct CalendarScreen: View {
         let dates = visibleDates
         let published = publishedMonths
         let hasFeedStatus = model.content.menu != nil || model.content.schedule != nil
-            || model.menuFailed || model.scheduleFailed
+            || model.content.schoolCalendar != nil || refreshError != nil
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(dates.enumerated()), id: \.element) { index, date in
@@ -225,7 +230,7 @@ struct CalendarScreen: View {
         let day = model.content.day(date, settings: model.settings)
         let row = DayRow(day: day, isToday: date == today)
         return Group {
-            if day.lunch == .notListed {
+            if day.lunch == .notListed || (day.isSchoolClosed && day.lunch.lunch == nil) {
                 row
             } else {
                 Button { sheet = .day(date) } label: { row }
@@ -330,8 +335,12 @@ private struct DayRow: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .title2) private var dateWidth = 44
-    private var isMuted: Bool { day.lunch == .notListed && day.schedule.day == nil }
+    private var isMuted: Bool { day.lunch == .notListed && day.schedule.day == nil && day.notices.isEmpty }
     private var highlightsToday: Bool { isToday && !isMuted }
+    private var isDark: Bool { colorScheme == .dark }
+    private var favoriteStarColor: Color {
+        isDark ? Color.bearGold.opacity(0.25) : Color(red: 0.69, green: 0.39, blue: 0.10).opacity(0.20)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -355,9 +364,14 @@ private struct DayRow: View {
                 if let cycle = day.schedule.day {
                     CycleLabel(day: cycle)
                 }
-                day.lunch.label
-                    .font(day.lunch.lunch == nil ? .subheadline : .headline)
-                    .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
+                ForEach(day.notices, id: \.self) { notice in
+                    notice.label.font(.subheadline.weight(.semibold))
+                }
+                if !day.isSchoolClosed || day.lunch.lunch != nil {
+                    day.lunch.label
+                        .font(day.lunch.lunch == nil ? .subheadline : .headline)
+                        .foregroundStyle(day.lunch.lunch == nil ? .secondary : .primary)
+                }
 
                 ForEach(day.specials) { special in
                     let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
@@ -374,38 +388,43 @@ private struct DayRow: View {
         }
         .padding(12)
         .background {
-            if day.favoriteChildren.isEmpty {
+            if !day.notices.isEmpty {
+                let red = Color(red: 0.93, green: 0.30, blue: 0.36)
+                highlightedBackground(tint: red, symbol: day.isSchoolClosed ? "calendar" : "clock.fill",
+                                      symbolColor: red.opacity(isDark ? 0.32 : 0.23))
+            } else if !day.favoriteChildren.isEmpty {
+                highlightedBackground(tint: .bearGold, symbol: "star.fill", symbolColor: favoriteStarColor)
+            } else {
                 RoundedRectangle(cornerRadius: 15)
                     .fill(Color(uiColor: .secondarySystemGroupedBackground).opacity(isMuted ? 0.45 : 1))
-            } else {
-                favoriteBackground
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
     }
 
-    private var favoriteBackground: some View {
-        let isDark = colorScheme == .dark
-        let starColor = isDark ? Color.bearGold.opacity(0.25) : Color(red: 0.69, green: 0.39, blue: 0.10).opacity(0.20)
-        return LinearGradient(
-            colors: [Color.bearGold.opacity(isDark ? 0.12 : 0.28), Color.bearGold.opacity(isDark ? 0.29 : 0.53)],
+    private func highlightedBackground(tint: Color, symbol: String, symbolColor: Color) -> some View {
+        LinearGradient(
+            colors: [tint.opacity(isDark ? 0.12 : 0.28), tint.opacity(isDark ? 0.29 : 0.53)],
             startPoint: .leading,
             endPoint: .trailing
         )
         .background(Color(uiColor: .secondarySystemGroupedBackground))
         .overlay(alignment: .trailing) {
             ZStack(alignment: .trailing) {
-                Image(systemName: "star.fill")
+                Image(systemName: symbol)
                     .font(.system(size: 76))
                     .rotationEffect(.degrees(-16))
                     .offset(x: 11, y: 9)
-                Image(systemName: "star.fill")
-                    .font(.system(size: 17))
-                    .rotationEffect(.degrees(12))
-                    .offset(x: -70, y: -15)
+                    .foregroundStyle(symbolColor)
+                if !day.favoriteChildren.isEmpty {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 17))
+                        .rotationEffect(.degrees(12))
+                        .offset(x: -70, y: -15)
+                        .foregroundStyle(favoriteStarColor)
+                }
             }
-            .foregroundStyle(starColor)
         }
         .clipShape(RoundedRectangle(cornerRadius: 15))
         .accessibilityHidden(true)

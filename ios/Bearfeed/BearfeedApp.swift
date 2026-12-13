@@ -38,6 +38,7 @@ final class CalendarModel {
     private(set) var refreshing = false
     private(set) var menuFailed = false
     private(set) var scheduleFailed = false
+    private(set) var schoolCalendarFailed = false
 
     init() {
         store = Self.makeStore()
@@ -56,8 +57,12 @@ final class CalendarModel {
             let extraMonth = dayWithoutLunch.monthKey == today.monthKey
                 ? "" : #",{"school":"Osborn","month":"\#(dayWithoutLunch.monthKey)","days":{}}"#
             let offline = ProcessInfo.processInfo.environment["BEARFEED_TEST_OFFLINE"] == "1"
+            let showNotices = ProcessInfo.processInfo.environment["BEARFEED_TEST_SCHOOL_NOTICES"] == "1"
             return FeedStore(directory: directory) { url in
                 if offline { throw URLError(.notConnectedToInternet) }
+                if url.lastPathComponent == "osborn-school-calendar.ics" {
+                    return Self.schoolCalendarFixture(for: today, showNotices: showNotices)
+                }
                 if url.pathExtension == "ics" {
                     return Data("""
                         BEGIN:VCALENDAR
@@ -87,6 +92,30 @@ final class CalendarModel {
         return FeedStore()
     }
 
+    #if DEBUG
+    private nonisolated static func schoolCalendarFixture(for today: SchoolDate, showNotices: Bool) -> Data {
+        func iCalendarDate(_ date: SchoolDate) -> String { date.id.replacingOccurrences(of: "-", with: "") }
+        let dayOff = today.addingDays(2).weekdayOnOrAfter
+        let notices = showNotices ? """
+            BEGIN:VEVENT
+            DTSTART;TZID=America/New_York:\(iCalendarDate(today))T113000
+            SUMMARY:Early Dismissal – Parent Conferences
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART;VALUE=DATE:\(iCalendarDate(dayOff))
+            DTEND;VALUE=DATE:\(iCalendarDate(dayOff.addingDays(2)))
+            SUMMARY:No School – Winter Recess
+            END:VEVENT
+            """ : ""
+        return Data("""
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            \(notices)
+            END:VCALENDAR
+            """.utf8)
+    }
+    #endif
+
     func refresh(force: Bool = false) async {
         guard !refreshing else { return }
         refreshing = true
@@ -97,6 +126,7 @@ final class CalendarModel {
         content = result.content
         menuFailed = result.menuFailed
         scheduleFailed = result.scheduleFailed
+        schoolCalendarFailed = result.schoolCalendarFailed
         if previous != content { WidgetCenter.shared.reloadTimelines(ofKind: FeedStore.widgetKind) }
         updateFavoriteMealNotifications()
     }

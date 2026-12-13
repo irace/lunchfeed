@@ -144,6 +144,9 @@ public struct CalendarDay: Equatable, Sendable {
     public let specials: [ChildSpecial]
     public let showsChildNames: Bool
     public let favoriteChildren: [String]
+    public let notices: [SchoolCalendarNotice]
+
+    public var isSchoolClosed: Bool { notices.contains { $0.kind == .schoolClosed } }
 
     public var widgetSpecial: SchoolSpecial? {
         let scheduled = Set(specials.flatMap(\.activities))
@@ -156,16 +159,20 @@ public struct CalendarDay: Equatable, Sendable {
 public struct CalendarContent: Equatable, Sendable {
     public var menu: LunchMenu?
     public var schedule: DaySchedule?
+    public var schoolCalendar: SchoolCalendar?
 
-    public init(menu: LunchMenu? = nil, schedule: DaySchedule? = nil) {
+    public init(menu: LunchMenu? = nil, schedule: DaySchedule? = nil, schoolCalendar: SchoolCalendar? = nil) {
         self.menu = menu
         self.schedule = schedule
+        self.schoolCalendar = schoolCalendar
     }
 
     public func lastMonth(from today: SchoolDate) -> SchoolDate {
+        let firstMonth = today.firstOfMonth
         let menuMonth = menu?.publishedMonths.max().flatMap { SchoolDate(id: $0 + "-01") }
         let scheduleMonth = schedule?.lastDate?.firstOfMonth
-        return max(today.firstOfMonth, menuMonth ?? today.firstOfMonth, scheduleMonth ?? today.firstOfMonth)
+        let calendarMonth = schoolCalendar?.lastDate?.firstOfMonth
+        return max(firstMonth, menuMonth ?? firstMonth, scheduleMonth ?? firstMonth, calendarMonth ?? firstMonth)
     }
 
     public func day(_ date: SchoolDate, settings: FamilySettings) -> CalendarDay {
@@ -200,8 +207,8 @@ public struct CalendarContent: Equatable, Sendable {
             settings.children.filter { $0.likes(lunch.title) || $0.likes(lunch.alt) }.map(\.name)
         } ?? []
         return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials,
-                           showsChildNames: settings.children.count > 1,
-                           favoriteChildren: favoriteChildren)
+                           showsChildNames: settings.children.count > 1, favoriteChildren: favoriteChildren,
+                           notices: schoolCalendar?.noticesByDate[date.id] ?? [])
     }
 
     public func widgetDay(at now: Date, settings: FamilySettings) -> WidgetDay {

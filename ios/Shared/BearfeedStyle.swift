@@ -46,6 +46,18 @@ extension ChildSpecial {
     }
 }
 
+extension SchoolCalendarNotice {
+    var label: Text {
+        if let dismissalTime {
+            var format = Date.FormatStyle(date: .omitted, time: .shortened)
+            format.timeZone = SchoolDate.timeZone
+            return Text("\(title) · \(dismissalTime.formatted(format))")
+        }
+        if kind == .schoolClosed, title.lowercased() == "labor day" { return Text("No School – \(title)") }
+        return Text(title)
+    }
+}
+
 struct CycleLabel: View {
     let day: CycleDay
 

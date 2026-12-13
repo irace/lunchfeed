@@ -28,6 +28,39 @@ private let scheduleFixture = """
     END:VCALENDAR
     """
 private let scheduleData = Data(scheduleFixture.replacingOccurrences(of: "\n", with: "\r\n").utf8)
+private let schoolCalendarFixture = """
+    BEGIN:VCALENDAR
+    VERSION:2.0
+    BEGIN:VEVENT
+    DTSTART:20261223T163000Z
+    SUMMARY:Early Dismissal – Parent Conferences\\,
+      Grades K–5
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;TZID=America/New_York:20261222T114500
+    SUMMARY:Early Dismissal Drill
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20261224
+    DTEND;VALUE=DATE:20270102
+    SUMMARY:No School – Winter Recess
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20261218
+    SUMMARY:No School
+    STATUS:CANCELLED
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20261221
+    SUMMARY:Book Fair
+    END:VEVENT
+    BEGIN:VEVENT
+    DTSTART;VALUE=DATE:20260907
+    SUMMARY:Labor Day
+    END:VEVENT
+    END:VCALENDAR
+    """
+private let schoolCalendarData = Data(schoolCalendarFixture.replacingOccurrences(of: "\n", with: "\r\n").utf8)
 
 private func content() throws -> CalendarContent {
     CalendarContent(menu: try LunchMenu.parse(Data(december.utf8)), schedule: try DaySchedule.parse(scheduleData))
@@ -69,6 +102,29 @@ private func content() throws -> CalendarContent {
     #expect(throws: FeedError.self) {
         try DaySchedule.parse(Data("BEGIN:VCALENDAR\nEND:VCALENDAR".utf8))
     }
+    #expect(throws: FeedError.invalidSchoolCalendar) {
+        try SchoolCalendar.parse(Data(schoolCalendarFixture.replacingOccurrences(of: "20270102", with: "20261220").utf8))
+    }
+}
+
+@Test func schoolCalendarProvidesTimedDismissalsAndWeekdayClosures() throws {
+    let schoolCalendar = try SchoolCalendar.parse(schoolCalendarData)
+    let calendar = CalendarContent(schoolCalendar: schoolCalendar)
+    let settings = FamilySettings()
+    let dismissal = try #require(calendar.day(date("2026-12-23"), settings: settings).notices.first)
+
+    #expect(dismissal.kind == .earlyDismissal)
+    #expect(dismissal.title == "Early Dismissal – Parent Conferences, Grades K–5")
+    #expect(dismissal.dismissalTime == date("2026-12-23").time(hour: 11, minute: 30))
+    #expect(schoolCalendar.noticesByDate["2026-12-22"]?.first?.dismissalTime
+            == date("2026-12-22").time(hour: 11, minute: 45))
+    #expect(schoolCalendar.noticesByDate["2026-09-07"]?.first?.kind == .schoolClosed)
+    let recess = schoolCalendar.noticesByDate.filter { $0.value.first?.title == "No School – Winter Recess" }
+    #expect(recess.keys.sorted() == ["2026-12-24", "2026-12-25", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"])
+    #expect(calendar.day(date("2026-12-24"), settings: settings).isSchoolClosed)
+    #expect(calendar.day(date("2026-12-18"), settings: settings).notices.isEmpty)
+    #expect(calendar.day(date("2026-12-21"), settings: settings).notices.isEmpty)
+    #expect(calendar.lastMonth(from: date("2026-12-18")) == date("2027-01-01"))
 }
 
 @Test func perChildSpecialsFollowCycleDay() throws {
@@ -270,30 +326,32 @@ private func content() throws -> CalendarContent {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let online = FeedStore(directory: directory) { url in
+        if url.lastPathComponent == "osborn-school-calendar.ics" { return schoolCalendarData }
         if url.pathExtension == "ics" { return scheduleData }
         return Data(december.utf8)
     }
     let first = await online.refresh(maxAge: 0)
-    #expect(!first.menuFailed && !first.scheduleFailed)
+    #expect(!first.menuFailed && !first.scheduleFailed && !first.schoolCalendarFailed)
     #expect(online.cached() == first.content)
 
     let partiallyOnline = FeedStore(directory: directory) { url in
-        if url.pathExtension == "ics" {
+        if url.lastPathComponent == "osborn-day-schedule.ics" {
             return Data(scheduleFixture.replacingOccurrences(of: "Day 5", with: "Day 4").utf8)
         }
         return Data("<html>Temporarily unavailable</html>".utf8)
     }
     let second = await partiallyOnline.refresh(maxAge: 0)
-    #expect(second.menuFailed && !second.scheduleFailed)
+    #expect(second.menuFailed && !second.scheduleFailed && second.schoolCalendarFailed)
     #expect(second.content.menu == first.content.menu)
+    #expect(second.content.schoolCalendar == first.content.schoolCalendar)
     #expect(second.content.schedule?.days["2026-12-18"] == .four)
 
     let offline = FeedStore(directory: directory) { _ in throw URLError(.notConnectedToInternet) }
     let third = await offline.refresh(maxAge: 0)
-    #expect(third.menuFailed && third.scheduleFailed)
+    #expect(third.menuFailed && third.scheduleFailed && third.schoolCalendarFailed)
     #expect(third.content == second.content)
     let freshCache = await offline.refresh(maxAge: 300)
-    #expect(!freshCache.menuFailed && !freshCache.scheduleFailed)
+    #expect(!freshCache.menuFailed && !freshCache.scheduleFailed && !freshCache.schoolCalendarFailed)
 
     var family = FamilySettings()
     var child = ChildProfile()

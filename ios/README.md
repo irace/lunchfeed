@@ -13,6 +13,8 @@ weeks through the last month covered by either feed. Tap **Today** to return to
 today’s row when it’s visible. Pull down to refresh. On weekdays the header
 shows the featured school day’s lunch, cycle day, and specials with the matching
 bear. The compact school header appears on weekends.
+Early dismissals and weekdays off have red calendar rows with the school's
+notice. Timed dismissals show the time in Eastern time.
 
 ## Children and widgets
 
@@ -56,9 +58,11 @@ schedules widget redraws, so widget changes can appear after the selected time.
 Open [Bearfeed.xcodeproj](Bearfeed.xcodeproj) in Xcode 27 or later, choose
 the shared **Bearfeed** scheme, and run on an iOS 27 simulator. The app uses
 the published [lunch menu](https://irace.me/lunchfeed/rye-lunch-latest.json)
-and [Osborn day schedule](https://irace.me/lunchfeed/osborn-day-schedule.ics).
-A successful download is cached independently for each feed so the calendar can
-retain available data if one feed is offline.
+and [Osborn day schedule](https://irace.me/lunchfeed/osborn-day-schedule.ics),
+along with the [Osborn PTO calendar](https://irace.me/lunchfeed/osborn-school-calendar.ics)
+for early dismissals and days off. A successful download is cached
+independently for each feed so the calendar can retain available data if one
+feed is offline.
 
 For a physical device, select your Apple Developer team in **Signing &
 Capabilities** for both **Bearfeed** and **BearfeedWidgets**. Register the

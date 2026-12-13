@@ -58,6 +58,9 @@ struct DayDetail: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                ForEach(day.notices, id: \.self) { notice in
+                    notice.label.font(.subheadline.weight(.semibold))
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
