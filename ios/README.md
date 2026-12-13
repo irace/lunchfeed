@@ -13,6 +13,8 @@ weeks through the last month with a menu, cycle day, or enabled event. Tap **Tod
 today’s row when it’s visible. Pull down to refresh. On weekdays the header
 shows the featured school day’s lunch, cycle day, and specials with the matching
 bear. The compact school header appears on weekends.
+Use the search bar at the bottom to find lunch items, cycle days, specials, and
+enabled school events across available dates. Tap a result to open that day.
 Early dismissals, delays, and weekdays off have red calendar rows with the
 school's notice. Timed events show Eastern time.
 Open **Settings > School Calendar** to choose which PTO event categories appear.

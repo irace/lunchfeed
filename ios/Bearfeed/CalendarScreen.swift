@@ -22,10 +22,13 @@ struct CalendarScreen: View {
     @State private var timeZone = TimeZone.current
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
     @State private var showUnpublishedMonths = false
+    @State private var searchText = ""
+    @FocusState private var searchFocused: Bool
     @State private var sheet: Sheet?
     @State private var presentationHeight: CGFloat = 0
 
     private var today: SchoolDate { SchoolDate(now, in: timeZone) }
+    private var searchQuery: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var publishedMonths: Set<String> { model.content.menu?.publishedMonths ?? [] }
     private var scrollAnimation: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.4) }
 
@@ -86,7 +89,14 @@ struct CalendarScreen: View {
                 }
                 schoolDays
             }
+            .opacity(searchQuery.isEmpty ? 1 : 0)
+            .accessibilityHidden(!searchQuery.isEmpty)
+            .allowsHitTesting(searchQuery.isEmpty)
+            .overlay {
+                if !searchQuery.isEmpty { searchResults }
+            }
             .background(Color(uiColor: .systemGroupedBackground))
+            .safeAreaBar(edge: .bottom, spacing: 0) { searchBar }
             .navigationTitle("Bearfeed")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -137,6 +147,7 @@ struct CalendarScreen: View {
         }
         .onOpenURL { url in
             guard let date = SchoolDate(widgetURL: url) else { return }
+            endSearch()
             reveal(date)
             sheet = .day(date)
         }
@@ -153,7 +164,7 @@ struct CalendarScreen: View {
     }
 
     private var statusBarTapHandler: some View {
-        StatusBarScrollHandler(enabled: sheet == nil, action: revealToday)
+        StatusBarScrollHandler(enabled: sheet == nil && searchText.isEmpty && !searchFocused, action: revealToday)
             .frame(height: 0)
             .accessibilityHidden(true)
     }
@@ -273,6 +284,96 @@ struct CalendarScreen: View {
         .refreshable { await model.refresh(force: true) }
     }
 
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField("Search lunch, specials, and events", text: $searchText)
+                    .focused($searchFocused)
+                    .submitLabel(.search)
+                    .onSubmit { searchFocused = false }
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("school-search-field")
+                if !searchText.isEmpty {
+                    Button { searchText = "" } label: {
+                        Label("Clear search", systemImage: "xmark.circle.fill")
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.leading, 14)
+            .padding(.trailing, 8)
+            .frame(minHeight: 48)
+            .glassEffect(.regular.interactive(), in: .capsule)
+
+            if searchFocused || !searchText.isEmpty {
+                Button("Close search", systemImage: "xmark", action: endSearch)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+            }
+        }
+        .frame(maxWidth: 680)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+    }
+
+    private func endSearch() {
+        searchFocused = false
+        searchText = ""
+    }
+
+    @ViewBuilder
+    private var searchResults: some View {
+        let results = model.content.search(searchQuery, settings: model.settings)
+        if results.isEmpty {
+            ContentUnavailableView.search(text: searchQuery)
+                .accessibilityIdentifier("school-search-empty")
+        } else {
+            let upcoming = results.filter { $0.date >= today }
+            let past = results.prefix { $0.date < today }.reversed()
+            List {
+                if !upcoming.isEmpty {
+                    Section("Upcoming") {
+                        ForEach(upcoming, content: searchResultRow)
+                    }
+                }
+                if !past.isEmpty {
+                    Section("Past") {
+                        ForEach(past, content: searchResultRow)
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+    }
+
+    private func searchResultRow(_ result: CalendarSearchResult) -> some View {
+        Button {
+            searchFocused = false
+            sheet = .day(result.date)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(result.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()))
+                    .font(.headline)
+                ForEach(result.matches, id: \.self) { match in
+                    Text(match).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("school-search-result-\(result.date.id)")
+    }
+
     private func schoolDayRow(for date: SchoolDate) -> some View {
         let day = model.content.day(date, settings: model.settings)
         let row = DayRow(day: day, today: today)
@@ -304,6 +405,7 @@ struct CalendarScreen: View {
     }
 
     private func revealToday() {
+        endSearch()
         withAnimation(scrollAnimation) { reveal(today) }
     }
 

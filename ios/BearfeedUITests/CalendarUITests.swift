@@ -2,6 +2,43 @@ import XCTest
 
 final class CalendarUITests: XCTestCase {
     @MainActor
+    func testBottomSearchOpensMatchingDayAndReturnsToCalendar() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
+        app.launch()
+
+        let day = app.buttons["school-day-2026-12-14"]
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        let search = app.textFields["school-search-field"]
+        XCTAssertTrue(search.isHittable)
+        XCTAssertGreaterThan(search.frame.midY, app.frame.maxY - 120)
+        let calendar = app.scrollViews["school-calendar"]
+        calendar.swipeUp()
+        XCTAssertTrue(search.isHittable)
+        search.tap()
+        search.typeText("soupx")
+        let empty = app.descendants(matching: .any)["school-search-empty"]
+        XCTAssertTrue(empty.waitForExistence(timeout: 5))
+        search.typeText(XCUIKeyboardKey.delete.rawValue)
+
+        let result = app.buttons["school-search-result-2026-12-14"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        XCTAssertTrue(result.label.contains("Tomato Soup"))
+        result.tap()
+        let detail = app.scrollViews["school-day-details"]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        XCTAssertTrue(detail.staticTexts["Tomato Soup"].exists)
+        app.buttons["Close"].tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+
+        app.buttons["Close search"].tap()
+        XCTAssertTrue(calendar.waitForExistence(timeout: 5))
+        XCTAssertTrue(search.isHittable)
+    }
+
+    @MainActor
     func testRetryReportsFailureAndClearsItWhenSchoolCalendarRecovers() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -274,6 +311,7 @@ final class CalendarUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
         app.launch()
 
         let meal = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Grilled Cheese")).firstMatch
@@ -288,7 +326,7 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(showMore.isHittable)
         XCTAssertFalse(unpublishedDay.exists)
         showMore.tap()
-        XCTAssertTrue(unpublishedDay.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !unpublishedDay.isHittable { list.swipeUp() }
         XCTAssertTrue(unpublishedDay.isHittable)
 
         for _ in 0..<8 where !showFewer.isHittable { list.swipeUp() }

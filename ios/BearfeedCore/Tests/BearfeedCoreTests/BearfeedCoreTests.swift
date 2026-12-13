@@ -76,6 +76,37 @@ private func content() throws -> CalendarContent {
     #expect(calendar.lastMonth(from: date("2026-12-18")) == date("2027-01-01"))
 }
 
+@Test func calendarSearchFindsMenuItemsAndSpecialsAcrossMonths() throws {
+    let calendar = try content()
+    var settings = FamilySettings()
+    var child = ChildProfile()
+    child.specials = [1: [.gym], 5: [.gym]]
+    settings.children = [child, ChildProfile()]
+
+    #expect(calendar.search(" \n ", settings: settings).isEmpty)
+    #expect(calendar.search("  sÁLaD  ", settings: settings).first?.matches == ["Salad"])
+    #expect(calendar.search("bagel", settings: settings).first?.date == date("2026-12-18"))
+    #expect(calendar.search("day 6", settings: settings).first?.date == date("2026-12-21"))
+    #expect(calendar.search("gym", settings: settings).map(\.date) == [date("2026-12-18"), date("2027-01-04")])
+}
+
+@Test func calendarSearchRespectsVisibilityAndGradesForEventDates() throws {
+    let calendar = CalendarContent(schoolCalendar: try SchoolCalendar.parse(schoolCalendarData))
+    var settings = FamilySettings()
+
+    #expect(calendar.search("recess", settings: settings).map(\.date).contains(date("2027-01-01")))
+    #expect(!calendar.search("recess", settings: settings).map(\.date).contains(date("2026-12-26")))
+    #expect(calendar.search("book fair", settings: settings).isEmpty)
+
+    settings.schoolCalendarVisibility["pto-family-events"] = true
+    #expect(calendar.search("book fair", settings: settings).map(\.date) == [date("2026-12-19"), date("2026-12-20")])
+
+    var child = ChildProfile()
+    child.grade = .first
+    settings.children = [child]
+    #expect(calendar.search("book fair", settings: settings).isEmpty)
+}
+
 @Test func rejectsMalformedOrWrongSchoolFeeds() {
     #expect(throws: FeedError.self) {
         try LunchMenu.parse(Data(december.replacingOccurrences(of: "Osborn", with: "Other School").utf8))

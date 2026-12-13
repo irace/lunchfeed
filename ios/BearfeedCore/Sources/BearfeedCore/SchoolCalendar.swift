@@ -39,6 +39,7 @@ public struct SchoolCalendar: Codable, Equatable, Sendable {
     public let events: [SchoolCalendarEvent]
     private let defaultVisibility: [String: Bool]
     private let eventsByDate: [SchoolDate: [SchoolCalendarEvent]]
+    var eventDates: some Sequence<SchoolDate> { eventsByDate.keys }
 
     private enum CodingKeys: String, CodingKey { case version, categories, events }
 
