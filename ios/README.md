@@ -99,3 +99,27 @@ The UI test uses a separate test profile and feed fixture in a Debug build.
 For a Home Screen check, run Bearfeed normally, add both widget sizes, and tap
 each widget to open the date it displays. The extension also includes small
 and medium Xcode previews.
+
+## Distribute through TestFlight
+
+1. In **Xcode > Settings > Accounts**, sign in with an Apple Account that has
+   App Store Connect upload access for the Bearfeed team. The **Release**
+   configuration uses automatic signing for both **Bearfeed** and
+   **BearfeedWidgets**. In the developer account, both App IDs must be assigned
+   to `group.me.irace.bearfeed` so the widget can read the app’s settings.
+2. In [App Store Connect](https://appstoreconnect.apple.com/apps), create the
+   **Bearfeed** iOS app record with bundle ID `me.irace.bearfeed` if a record
+   does not already exist. The widget is bundled with the app.
+3. In Xcode, select **Bearfeed** and **Any iOS Device (arm64)**, then choose
+   **Product > Archive**. In Organizer, choose **Distribute App > TestFlight
+   & App Store**. This upload supports both internal and external testers.
+   Xcode can manage the build number for each upload. If you set it manually,
+   use a new build number and keep the app and widget versions in sync.
+4. When processing finishes, open the app’s **TestFlight** tab and add the
+   build to an internal group for App Store Connect users. To invite families
+   or other testers outside the team, create an external group, add the build
+   and beta testing information, then submit it for TestFlight App Review.
+
+On a TestFlight install, add a child and configure a special, then add both
+Home Screen widget sizes. Verify the widgets show the shared settings and open
+the matching date when tapped.

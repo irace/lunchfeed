@@ -9,3 +9,8 @@ xcuserdata/
 DerivedData/
 .build/
 .swiftpm/
+
+# Apple distribution credentials
+*.p8
+*.p12
+*.mobileprovision
