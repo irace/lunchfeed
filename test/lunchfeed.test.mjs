@@ -151,12 +151,16 @@ for (const { month, anchors, firstDate, lastDate, cellCount, bottom } of [
     const rectangles = [];
     const text = await ocrMenuImages([{ buffer: Buffer.from("image") }], {
       month,
+      verifyMonth: month === "2026-12",
       createWorkerImpl: async () => ({
         setParameters: async () => {},
         terminate: async () => { terminated = true; },
         recognize: async (_image, options) => {
           if (calls++ === 0) {
-            return { data: { blocks: [{ bbox: { x1: 1650, y1: 1275 } }], tsv } };
+            return { data: { blocks: [{ bbox: { x1: 1650, y1: 1275 } }], tsv, text: "" } };
+          }
+          if (month === "2026-12" && calls === 2) {
+            return { data: { text: "December\n~ 2026" } };
           }
           rectangles.push(options.rectangle);
           return { data: { text: "Lunch" } };
@@ -172,6 +176,20 @@ for (const { month, anchors, firstDate, lastDate, cellCount, bottom } of [
     assert.equal(terminated, true);
   });
 }
+
+test("manual OCR rejects an image labeled for a different month", async () => {
+  await assert.rejects(
+    ocrMenuImages([{ buffer: Buffer.from("image") }], {
+      month: "2027-01",
+      verifyMonth: true,
+      createWorkerImpl: async () => ({
+        recognize: async () => ({ data: { text: "December 2026" } }),
+        terminate: async () => {},
+      }),
+    }),
+    /Could not verify 2027-01/,
+  );
+});
 
 test("uses a free OpenRouter model with JSON output and OCR text", async () => {
   let url;

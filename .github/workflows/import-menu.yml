@@ -1,0 +1,27 @@
+name: Import lunch menu
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'Menu month (YYYY-MM)'
+        required: true
+        type: string
+      asset_url:
+        description: 'Public link to the elementary menu PDF or image'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  import:
+    uses: ./.github/workflows/build-menu.yml
+    with:
+      month: ${{ inputs.month }}
+      asset_url: ${{ inputs.asset_url }}
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

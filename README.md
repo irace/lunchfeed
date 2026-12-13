@@ -7,7 +7,7 @@ structured data, and publishes static JSON and iCalendar files for Home Assistan
 **Bearfeed** is the native iOS 27 app for Osborn’s calendar, lunch menu, and
 family specials. See the [Bearfeed guide](ios/README.md) for usage and Xcode setup.
 
-The district publishes the menu as an image. Lunchfeed runs local Tesseract OCR
+The district publishes the menu as a PDF with an image preview. Lunchfeed runs local Tesseract OCR
 on separately labeled calendar cells, then sends only the resulting text to the
 free model. This prevents blank calendar cells from shifting neighboring dates.
 
@@ -62,6 +62,27 @@ npm run build -- --out-dir /tmp/lunchfeed-output
 `--allow-unpublished` makes an early scheduled check succeed without output;
 `--if-missing` prevents repeat model calls after a month's artifact exists.
 
+## Import a lunch menu
+
+1. Open [Rye Schools Food Service](https://www.ryeschools.org/departments/food-service)
+   in a browser, expand **Elementary School Lunch Menu**, and copy the PDF link.
+2. In GitHub Actions, open [Import lunch menu](https://github.com/irace/lunchfeed/actions/workflows/import-menu.yml)
+   and choose **Run workflow** on `main`.
+3. Enter the month as `YYYY-MM`, paste the PDF link, and run the workflow.
+   It verifies the month printed on the menu, validates the result, then publishes
+   the monthly and rolling feeds. You can run it again to replace a corrected menu.
+
+If the link fails, download the menu and import it locally. Accepts PDF,
+PNG, JPEG, and WebP. PDF imports need Poppler (`brew install poppler` on macOS).
+For a screenshot, include the full menu with its month and year visible.
+
+```sh
+npm run build -- --month 2027-01 --asset-file /path/to/menu.pdf
+```
+
+Review the changed menu artifacts under `docs/`, then commit and push them to
+`main` to deploy. You can also use `--asset-url` with a public HTTPS link locally.
+
 ## GitHub Actions and Pages
 
 1. Create a public GitHub repository from this directory so Actions and Pages
@@ -100,11 +121,17 @@ The workflow checks both the current and next month's menu, calls a free model
 only after a correctly dated asset appears, and skips processing when that
 month's artifact already exists.
 The stable JSON and ICS files merge whichever of those two monthly artifacts
-are available. Changes are committed and `docs/` is deployed to Pages. If the
-menu build fails, the workflow deploys the refreshed calendars with the cached
-menu and reports the menu failure. The next scheduled check retries the build.
+are available. Changes are committed and `docs/` is deployed to Pages. A failed
+automatic menu refresh records a warning and still publishes calendar updates.
+The next scheduled run retries missing menus.
 By default, each run tries up to two free model options with a ten-minute timeout
 per attempt.
+
+[Check next week's lunch menu](https://github.com/irace/lunchfeed/actions/workflows/check-menu.yml)
+runs on Fridays. It reports a failure once per scheduled week if the Osborn
+calendar shows a regular school day the following week and the feed has no
+lunches for that week. Turn on GitHub Actions failure notifications to receive
+the reminder.
 
 ## Home Assistant
 

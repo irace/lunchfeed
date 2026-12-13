@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   DEFAULT_SCHOOL,
@@ -49,15 +51,34 @@ function parseArgs(argv) {
     ifMissing: false,
     allowUnpublished: false,
   };
+  const valueOptions = {
+    "--month": "month",
+    "--out-dir": "outputDirectory",
+    "--source-url": "sourceUrl",
+    "--asset-url": "assetUrl",
+    "--asset-file": "assetFile",
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (argument === "--month") options.month = argv[++index];
-    else if (argument === "--out-dir") options.outputDirectory = argv[++index];
-    else if (argument === "--source-url") options.sourceUrl = argv[++index];
-    else if (argument === "--discover-only") options.discoverOnly = true;
+    if (Object.hasOwn(valueOptions, argument)) {
+      const value = argv[++index];
+      if (!value || value.startsWith("--")) throw new Error(`${argument} requires a value`);
+      options[valueOptions[argument]] = value;
+    } else if (argument === "--discover-only") options.discoverOnly = true;
     else if (argument === "--if-missing") options.ifMissing = true;
     else if (argument === "--allow-unpublished") options.allowUnpublished = true;
     else throw new Error(`Unknown argument: ${argument}`);
+  }
+  if (options.assetUrl && options.assetFile) throw new Error("Use either --asset-url or --asset-file");
+  if ((options.assetUrl || options.assetFile) && !/^\d{4}-(0[1-9]|1[0-2])$/.test(options.month)) {
+    throw new Error("Manual imports require --month YYYY-MM");
+  }
+  if (options.assetUrl) {
+    const url = new URL(options.assetUrl);
+    if (url.protocol !== "https:" || url.username || url.password) {
+      throw new Error("--asset-url requires a public HTTPS URL");
+    }
+    options.assetUrl = url.href;
   }
   return options;
 }
@@ -68,9 +89,48 @@ async function fetchOk(url, headers = {}) {
       "user-agent": "lunchfeed/1.0 (+monthly school menu calendar)",
       ...headers,
     },
+    signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`GET ${url} failed: ${response.status}`);
   return response;
+}
+
+function manualAssetType(buffer) {
+  if (buffer.subarray(0, 5).toString() === "%PDF-") return "application/pdf";
+  if (buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "image/jpeg";
+  if (buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return "image/png";
+  }
+  if (buffer.subarray(0, 4).toString() === "RIFF" && buffer.subarray(8, 12).toString() === "WEBP") {
+    return "image/webp";
+  }
+  throw new Error("Menu must be a PDF, PNG, JPEG, or WebP file");
+}
+
+function renderPdf(buffer) {
+  const directory = mkdtempSync(join(tmpdir(), "lunchfeed-pdf-"));
+  try {
+    const input = join(directory, "menu.pdf");
+    writeFileSync(input, buffer);
+    try {
+      execFileSync("pdftoppm", ["-png", "-r", "180", "-l", "13", input, join(directory, "page")], {
+        timeout: 30_000,
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+    } catch (error) {
+      if (error.code === "ENOENT") throw new Error("Install Poppler (pdftoppm) to import a PDF");
+      throw new Error("Could not render the menu PDF", { cause: error });
+    }
+    const pages = readdirSync(directory).filter((name) => /^page-\d+\.png$/.test(name))
+      .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
+    if (!pages.length || pages.length > 12) throw new Error("Menu PDF must have 1 to 12 pages");
+    return pages.map((page) => ({
+      buffer: readFileSync(join(directory, page)),
+      mimeType: "image/png",
+    }));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 async function main() {
@@ -83,28 +143,34 @@ async function main() {
     return;
   }
 
-  const html = await (await fetchOk(options.sourceUrl)).text();
-  let asset;
-  try {
-    asset = findElementaryMenuAsset(html, options.sourceUrl, month);
-  } catch (error) {
-    if (options.allowUnpublished && error instanceof MenuNotPublishedError) {
+  const manual = Boolean(options.assetUrl || options.assetFile);
+  let assetUrl = options.assetUrl;
+  if (!manual) {
+    const html = await (await fetchOk(options.sourceUrl)).text();
+    try {
+      assetUrl = findElementaryMenuAsset(html, options.sourceUrl, month).url;
+    } catch (error) {
+      if (!(options.allowUnpublished && error instanceof MenuNotPublishedError)) throw error;
       console.log(error.message);
       writeRollingArtifacts(options.outputDirectory);
       return;
     }
-    throw error;
   }
-  console.log(`${month}: ${asset.url}`);
+  console.log(`${month}: ${assetUrl ?? "local menu file"}`);
   if (options.discoverOnly) return;
 
-  const assetResponse = await fetchOk(asset.url, {
-    accept: "image/webp,image/png,image/jpeg,image/*;q=0.8",
+  const accept = "image/webp,image/png,image/jpeg,image/*;q=0.8";
+  const assetResponse = assetUrl && await fetchOk(assetUrl, {
+    accept: manual ? `application/pdf,${accept}` : accept,
   });
-  const mimeType = requireImageMimeType(assetResponse);
-  const assetBuffer = Buffer.from(await assetResponse.arrayBuffer());
-  const extraction = "image-ocr";
-  const text = await ocrMenuImages([{ buffer: assetBuffer, mimeType }], { month });
+  const discoveredMimeType = manual ? undefined : requireImageMimeType(assetResponse);
+  const buffer = assetResponse
+    ? Buffer.from(await assetResponse.arrayBuffer())
+    : readFileSync(options.assetFile);
+  const mimeType = discoveredMimeType ?? manualAssetType(buffer);
+  const isPdf = mimeType === "application/pdf";
+  const images = isPdf ? renderPdf(buffer) : [{ buffer, mimeType }];
+  const text = await ocrMenuImages(images, { month, verifyMonth: manual });
 
   if (!process.env.OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY is required");
   const requestedModels = (process.env.OPENROUTER_MODELS || process.env.OPENROUTER_MODEL ||
@@ -134,10 +200,10 @@ async function main() {
     school,
     source: {
       page_url: options.sourceUrl,
-      asset_url: asset.url,
-      asset_type: asset.kind,
+      asset_url: assetUrl,
+      asset_type: isPdf ? "pdf" : "image",
       asset_mime_type: mimeType,
-      extraction,
+      extraction: isPdf ? "pdf-ocr" : "image-ocr",
       requested_model: result.requestedModel,
       model: result.model,
       generated_at: generatedAt.toISOString(),

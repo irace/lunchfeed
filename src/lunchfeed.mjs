@@ -168,19 +168,41 @@ export function weekdayDateGuide(month) {
 
 export async function ocrMenuImages(
   images,
-  { createWorkerImpl = createWorker, month } = {},
+  { createWorkerImpl = createWorker, month, verifyMonth = false } = {},
 ) {
   const worker = await createWorkerImpl("eng");
   const pages = [];
   try {
     for (let pageIndex = 0; pageIndex < images.length; pageIndex += 1) {
       const image = images[pageIndex].buffer;
+      if (pageIndex > 0) await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
       const { data: fullPage } = await worker.recognize(
         image,
         {},
         { blocks: true, tsv: true },
       );
       const bounds = fullPage.blocks?.[0]?.bbox;
+      if (verifyMonth && pageIndex === 0) {
+        const [year, monthNumber] = month.split("-").map(Number);
+        const monthName = MONTH_NAMES[monthNumber - 1];
+        let header = fullPage.text.split("\n").slice(0, 25).join(" ");
+        if (bounds?.x1 && bounds?.y1) {
+          // Isolate the date heading from the food-service sidebar and district logo.
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
+          const { data } = await worker.recognize(image, {
+            rectangle: {
+              left: Math.round(bounds.x1 * 0.18),
+              top: 0,
+              width: Math.round(bounds.x1 * 0.38),
+              height: Math.round(bounds.y1 * 0.17),
+            },
+          });
+          header += `\n${data.text}`;
+        }
+        if (!new RegExp(`\\b${monthName}\\W+${year}\\b`, "i").test(header)) {
+          throw new Error(`Could not verify ${month} in the menu heading. Check the selected month and file.`);
+        }
+      }
       if (!bounds?.x1 || !bounds?.y1) {
         pages.push(`PAGE ${pageIndex + 1}\n${fullPage.text}`);
         continue;

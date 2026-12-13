@@ -5,12 +5,29 @@ on:
     # Refresh the school calendars and fill any missing current/upcoming menu daily.
     - cron: "17 12 * * *"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      month:
+        required: true
+        type: string
+      asset_url:
+        required: true
+        type: string
+    secrets:
+      OPENROUTER_API_KEY:
+        required: true
+      OSBORN_SCHOOL_CALENDAR_URL:
+        required: false
   push:
     branches: [main]
     paths:
       - .github/workflows/build-menu.yml
+      - scripts/build-menu.mjs
       - scripts/build-school-calendar.mjs
+      - src/lunchfeed.mjs
       - src/school-calendar-categories.mjs
+      - 'docs/rye-lunch-*.json'
+      - 'docs/rye-lunch-*.ics'
 
 permissions:
   contents: write
@@ -29,30 +46,58 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Refresh Osborn day schedule
+        if: ${{ inputs.month == '' }}
         run: npm run fetch:days
       - name: Refresh Osborn school calendar
+        if: ${{ inputs.month == '' }}
         run: npm run fetch:school-calendar
         env:
           OSBORN_SCHOOL_CALENDAR_URL: ${{ secrets.OSBORN_SCHOOL_CALENDAR_URL }}
       - name: Categorize Osborn school calendar
+        if: ${{ inputs.month == '' }}
         run: npm run build:school-calendar
-      - name: Build menu artifacts
-        id: menu
-        continue-on-error: true
+      - name: Look for missing monthly menus
+        if: ${{ inputs.month == '' }}
+        shell: bash
+        run: |
+          for month in current next; do
+            menu_dir=$(mktemp -d "$RUNNER_TEMP/lunchfeed-menu.XXXXXX")
+            cp -a docs/. "$menu_dir/"
+            if npm run build -- --month "$month" --allow-unpublished --if-missing --out-dir "$menu_dir"; then
+              cp -a "$menu_dir/." docs/
+            else
+              echo "::warning::Could not refresh the $month lunch menu. Keeping the published menu."
+            fi
+          done
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          SCHOOL_NAME: Osborn
+      - name: Install PDF renderer
+        if: ${{ inputs.month != '' }}
+        run: |
+          if ! command -v pdftoppm > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+      - name: Import the supplied menu
+        if: ${{ inputs.month != '' }}
         shell: bash
         run: |
           menu_dir=$(mktemp -d "$RUNNER_TEMP/lunchfeed-menu.XXXXXX")
           cp -a docs/. "$menu_dir/"
-          npm run build -- --month current --allow-unpublished --if-missing --out-dir "$menu_dir"
-          npm run build -- --month next --allow-unpublished --if-missing --out-dir "$menu_dir"
+          npm run build -- --month "$MENU_MONTH" --asset-url "$MENU_ASSET_URL" --out-dir "$menu_dir"
           cp -a "$menu_dir/." docs/
         env:
+          MENU_MONTH: ${{ inputs.month }}
+          MENU_ASSET_URL: ${{ inputs.asset_url }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           SCHOOL_NAME: Osborn
       - name: Commit newly generated artifacts
@@ -73,8 +118,3 @@ jobs:
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-      - name: Report menu build failure
-        if: ${{ !cancelled() && steps.menu.outcome == 'failure' }}
-        run: |
-          echo "::error::Lunch menu refresh failed. See the Build menu artifacts step."
-          exit 1
