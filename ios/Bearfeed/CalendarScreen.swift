@@ -322,7 +322,8 @@ struct CalendarScreen: View {
         }
         .frame(maxWidth: 680)
         .padding(.horizontal, 16)
-        .padding(.vertical, 6)
+        .padding(.top, 8)
+        .background(Color(uiColor: .systemGroupedBackground), ignoresSafeAreaEdges: .bottom)
     }
 
     private func endSearch() {
