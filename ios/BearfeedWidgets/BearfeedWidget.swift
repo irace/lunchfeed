@@ -10,7 +10,7 @@ struct BearfeedWidget: Widget {
                 .widgetURL(entry.content.day.date.widgetURL)
         }
         .configurationDisplayName("Bearfeed")
-        .description("Osborn’s lunch and cycle day, with specials in the medium widget.")
+        .description("Osborn’s lunch, cycle day, and your children’s specials.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -48,7 +48,7 @@ struct SchoolDayProvider: TimelineProvider {
         }
     }
 
-    static func previewEntry(favoriteMeal: Bool = false) -> SchoolDayEntry {
+    static func previewEntry(favoriteMeal: Bool = false, priority: DayDisplayPriority = .lunch) -> SchoolDayEntry {
         let timeZone = TimeZone.current
         let date = SchoolDate(.now, in: timeZone)
         let menu = try? LunchMenu.parse(Data("""
@@ -64,6 +64,7 @@ struct SchoolDayProvider: TimelineProvider {
             END:VCALENDAR
             """.utf8))
         var settings = FamilySettings()
+        settings.dayDisplayPriority = priority
         settings.rolloverEnabled = false
         let sampleSpecials: [(String, [SchoolSpecial])] = [("Sam", [.gym, .art]), ("Alex", [.music])]
         settings.children = sampleSpecials.map { name, specials in
@@ -102,9 +103,14 @@ struct SchoolDayWidgetView: View {
                         Spacer(minLength: 0)
                         mascot.frame(width: 44, height: 44)
                     }
+                    .layoutPriority(1)
                     Spacer(minLength: 0)
-                    lunch
-                    schedule
+                    if day.showsSpecialsFirst {
+                        prominentSpecials
+                    } else {
+                        lunch
+                    }
+                    schedule.layoutPriority(1)
                 }
             } else {
                 mediumLayout
@@ -146,8 +152,12 @@ struct SchoolDayWidgetView: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 5) {
                     dateHeader.fixedSize(horizontal: false, vertical: true)
-                    lunch.fixedSize(horizontal: false, vertical: true)
-                    if !day.specials.isEmpty { specials }
+                    if day.showsSpecialsFirst {
+                        prominentSpecials
+                    } else {
+                        lunch.fixedSize(horizontal: false, vertical: true)
+                        if !day.specials.isEmpty { specials }
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
@@ -191,8 +201,9 @@ struct SchoolDayWidgetView: View {
 
     private var lunch: some View {
         day.lunch.label
-            .font((family == .systemSmall ? Font.subheadline : .callout).bold())
-            .lineLimit(3)
+            .font(day.showsSpecialsFirst ? .caption2 : (family == .systemSmall ? Font.subheadline : .callout).bold())
+            .foregroundStyle(textColor.opacity(day.showsSpecialsFirst ? 0.85 : 1))
+            .lineLimit(day.showsSpecialsFirst ? 1 : 3)
             .minimumScaleFactor(0.82)
             .accessibilityLabel(isFavorite ? Text("Favorite meal, \(day.lunch.label)") : Text("Lunch, \(day.lunch.label)"))
     }
@@ -224,19 +235,34 @@ struct SchoolDayWidgetView: View {
         .frame(minHeight: specialRowHeight)
     }
 
+    private var prominentSpecials: some View {
+        ViewThatFits(in: .vertical) {
+            ForEach((1...min(day.specials.count, 4)).reversed(), id: \.self) { count in
+                VStack(alignment: .leading, spacing: 3) {
+                    specialRows(count: count, gap: 2)
+                    lunch
+                }
+                specialRows(count: count, gap: 2)
+            }
+        }
+    }
+
     private func specialRows(count: Int, gap: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: gap) {
+        let prominent = day.showsSpecialsFirst
+        return VStack(alignment: .leading, spacing: gap) {
             ForEach(day.specials.prefix(count)) { special in
                 special.label(showName: day.showsChildNames)
+                    .font(prominent ? (family == .systemSmall ? Font.footnote : .subheadline).weight(.semibold) : .caption2)
                     .lineLimit(1)
-                    .frame(height: specialRowHeight)
+                    .minimumScaleFactor(prominent ? 0.8 : 1)
+                    .frame(height: prominent ? nil : specialRowHeight)
                     .privacySensitive()
             }
             if day.specials.count > count {
                 Text("+\(day.specials.count - count) more")
                     .foregroundStyle(textColor.opacity(0.85))
                     .lineLimit(1)
-                    .frame(height: specialRowHeight)
+                    .frame(height: prominent ? nil : specialRowHeight)
             }
         }
         .font(.caption2)
@@ -265,4 +291,16 @@ struct SchoolDayWidgetView: View {
     BearfeedWidget()
 } timeline: {
     SchoolDayProvider.previewEntry(favoriteMeal: true)
+}
+
+#Preview("Specials first", as: .systemSmall) {
+    BearfeedWidget()
+} timeline: {
+    SchoolDayProvider.previewEntry(priority: .specials)
+}
+
+#Preview("Specials first", as: .systemMedium) {
+    BearfeedWidget()
+} timeline: {
+    SchoolDayProvider.previewEntry(priority: .specials)
 }

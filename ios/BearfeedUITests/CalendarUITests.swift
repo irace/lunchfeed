@@ -307,6 +307,51 @@ final class CalendarUITests: XCTestCase {
     }
 
     @MainActor
+    func testSpecialsFirstShowsBothChildrenBeforeLunchAndPersists() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["BEARFEED_TEST_FAMILY"] = UUID().uuidString
+        app.launchEnvironment["BEARFEED_TEST_NOW"] = localDecemberTime(day: 14)
+        app.launch()
+
+        app.buttons["Settings"].tap()
+        addChild("Sam", specials: ["Art"], in: app)
+        addChild("Alex", specials: ["Music"], in: app)
+        let priority = app.descendants(matching: .any).matching(identifier: "day-display-priority").firstMatch
+        let form = app.collectionViews.firstMatch
+        for _ in 0..<3 where !priority.isHittable { form.swipeUp() }
+        priority.tap()
+        app.buttons["Specials"].tap()
+        app.navigationBars["Settings"].buttons["Done"].tap()
+        app.buttons["Today"].tap()
+
+        let header = app.descendants(matching: .any).matching(identifier: "school-header").firstMatch
+        let row = app.buttons["school-day-2026-12-14"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        for label in [header.label, row.label] {
+            let lunch = try XCTUnwrap(label.range(of: "Grilled Cheese"))
+            let sam = try XCTUnwrap(label.range(of: "Sam"))
+            let alex = try XCTUnwrap(label.range(of: "Alex"))
+            XCTAssertTrue(label.contains("Art"))
+            XCTAssertTrue(label.contains("Music"))
+            XCTAssertLessThan(sam.lowerBound, lunch.lowerBound)
+            XCTAssertLessThan(alex.lowerBound, lunch.lowerBound)
+        }
+
+        row.tap()
+        let details = app.scrollViews["school-day-details"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        XCTAssertLessThan(details.staticTexts["Specials"].frame.minY, details.staticTexts["Grilled Cheese"].frame.minY)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let label = row.label
+        let alex = try XCTUnwrap(label.range(of: "Alex"))
+        let lunch = try XCTUnwrap(label.range(of: "Grilled Cheese"))
+        XCTAssertLessThan(alex.lowerBound, lunch.lowerBound)
+    }
+
+    @MainActor
     func testUnpublishedMonthsAreHiddenUntilExpanded() {
         continueAfterFailure = false
         let app = XCUIApplication()

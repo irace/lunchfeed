@@ -199,11 +199,22 @@ private func content() throws -> CalendarContent {
     let friday = calendar.day(date("2026-12-18"), settings: settings)
     #expect(friday.specials.map(\.activityNames) == ["Gym, Art", "Music, Gym"])
     #expect(friday.widgetSpecial == .art)
+    #expect(!friday.showsSpecialsFirst)
+
+    settings.dayDisplayPriority = .specials
+    let morning = friday.date.time(hour: 8, minute: 0, in: pacific)
+    let widgetDay = calendar.widgetDay(at: morning, settings: settings, in: pacific).day
+    #expect(widgetDay.showsSpecialsFirst)
+    #expect(widgetDay.specials.map(\.name) == ["Sam", "Alex"])
+    #expect(widgetDay.lunch == friday.lunch)
+
     let monday = calendar.day(date("2026-12-21"), settings: settings)
     #expect(monday.specials.map(\.id) == [sam.id])
     #expect(monday.showsChildNames)
+    #expect(monday.showsSpecialsFirst)
     #expect(monday.widgetSpecial == .library)
     #expect(calendar.day(date("2027-01-04"), settings: settings).widgetSpecial == nil)
+    #expect(!calendar.day(date("2027-01-04"), settings: settings).showsSpecialsFirst)
     #expect(calendar.day(date("2026-12-19"), settings: settings).specials.isEmpty)
 
     settings.children = [sam]
@@ -298,6 +309,7 @@ private func content() throws -> CalendarContent {
     #expect(child.id == id)
     #expect(child.specials == [1: [.gym], 2: [.spanish, .art], 3: [.custom("Library & Makerspace")], 5: [.library]])
     #expect(!settings.rolloverEnabled)
+    #expect(settings.dayDisplayPriority == .lunch)
     #expect(settings.cutoffHour == 16 && settings.cutoffMinute == 15)
     #expect(settings.favoriteMealReminders == FavoriteMealReminderSettings())
     let updated = try JSONEncoder().encode(settings)
@@ -438,6 +450,7 @@ private func content() throws -> CalendarContent {
     child.name = "Sam"
     child.specials[5] = [.music, .art]
     family.children = [child]
+    family.dayDisplayPriority = .specials
     family.rolloverEnabled = false
     try online.save(settings: family)
     #expect(offline.settings() == family)

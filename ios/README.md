@@ -35,6 +35,11 @@ emoji for each of these specials. Previously entered specials stay on the
 child’s schedule and can be removed from the menu. Tap a child to edit their
 profile or swipe left on their row to remove it.
 
+In **Settings**, set **Show First** to **Specials** to put each child’s specials
+above lunch in the calendar, day details, and widgets. When more than one child
+is configured, each schedule is labeled with the child’s nickname. **Lunch** is
+the default, and days without configured specials use the lunch-first layout.
+
 Under **Favorite Meals**, add as many names or phrases as you like for each
 child. For example, “Pizza” matches “Cheese Pizza” regardless of capitalization.
 Matches in the entrée or alternative get a gold background with stars in the
@@ -50,12 +55,14 @@ Turning reminders off cancels upcoming alerts. Open Bearfeed when a new menu
 is published so it can schedule reminders for the new dates.
 
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
-**Bearfeed**. Small shows the date, entrée, and cycle day. Medium adds the
-specials that fit and places the cycle day badge over a larger bear. When space
-runs out for specials, Medium shows a count for the remaining children. Both
-sizes show the bear doing one of the displayed day’s specials when a matching
-illustration is available. The choice varies by date when several illustrated
-specials are scheduled. Tap either widget to open its date details.
+**Bearfeed**. With Lunch first, Small shows the date, entrée, and cycle day.
+Medium adds specials and places the cycle day badge over a larger bear. With
+Specials first, both sizes show the children’s schedules and include lunch when
+space allows. When space runs out for specials, the widget shows a count of the
+remaining children. Both sizes show the bear doing one of the displayed day’s
+specials when a matching illustration is available. The choice varies by date
+when several illustrated specials are scheduled. Tap either widget to open its
+date details.
 
 By default the weekday header and widgets advance at 3:00 p.m. in the device’s time zone,
 following Osborn’s published schedule. Widgets also skip ahead on weekends and

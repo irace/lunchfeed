@@ -379,7 +379,8 @@ struct CalendarScreen: View {
         let day = model.content.day(date, settings: model.settings)
         let row = DayRow(day: day, today: today)
         return Group {
-            if day.regularEvents.isEmpty && (day.lunch == .notListed || (day.isSchoolClosed && day.lunch.lunch == nil)) {
+            if day.regularEvents.isEmpty && ((day.lunch == .notListed && !day.showsSpecialsFirst)
+                                             || (day.isSchoolClosed && day.lunch.lunch == nil)) {
                 row
             } else {
                 Button { sheet = .day(date) } label: { row }
@@ -527,18 +528,33 @@ private struct SchoolDayHeader: View {
 
     private var lunchAndSpecials: some View {
         VStack(alignment: .leading, spacing: 5) {
-            day.lunch.label
-                .font(.title2.bold())
-                .fixedSize(horizontal: false, vertical: true)
-
-            ForEach(day.specials.prefix(visibleSpecialCount)) { special in
-                special.label(showName: day.showsChildNames)
-            }
-            if day.specials.count > visibleSpecialCount {
-                Text("+\(day.specials.count - visibleSpecialCount) more")
+            if day.showsSpecialsFirst {
+                specials
+                lunch
+            } else {
+                lunch
+                specials
             }
         }
         .font(.subheadline)
+    }
+
+    private var lunch: some View {
+        day.lunch.label
+            .font(day.showsSpecialsFirst ? .subheadline : .title2.bold())
+            .foregroundStyle(day.showsSpecialsFirst ? .white.opacity(0.85) : .white)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private var specials: some View {
+        ForEach(day.specials.prefix(visibleSpecialCount)) { special in
+            special.label(showName: day.showsChildNames)
+                .font(day.showsSpecialsFirst ? .headline : .subheadline)
+        }
+        if day.specials.count > visibleSpecialCount {
+            Text("+\(day.specials.count - visibleSpecialCount) more")
+        }
     }
 
     private func artwork(size: CGFloat) -> some View {
@@ -603,17 +619,12 @@ private struct DayRow: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isMuted ? .secondary : .primary)
                 }
-                mealAndCycle
-
-                ForEach(day.specials) { special in
-                    let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
-                    let label = day.showsChildNames ? Text("\(special.name) · \(activities)") : Text(activities)
-                    let spokenLabel = day.showsChildNames
-                        ? Text("\(special.name), \(special.activityNames)") : Text(special.activityNames)
-                    label
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel(spokenLabel)
+                if day.showsSpecialsFirst {
+                    contentWithCycle { specials }
+                    if showsLunch { meal }
+                } else {
+                    contentWithCycle(hasContent: showsLunch) { meal }
+                    if !day.specials.isEmpty { specials }
                 }
 
                 let events = day.regularEvents
@@ -631,21 +642,37 @@ private struct DayRow: View {
     }
 
     @ViewBuilder
-    private var mealAndCycle: some View {
+    private func contentWithCycle<Content: View>(hasContent: Bool = true, @ViewBuilder content: () -> Content) -> some View {
         if let cycle = day.schedule.day {
             let badge = CycleLabel(day: cycle).opacity(isMuted ? 0.65 : 1)
-            if showsLunch && !dynamicTypeSize.isAccessibilitySize {
+            if hasContent && !dynamicTypeSize.isAccessibilitySize {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    meal
+                    content()
                     Spacer(minLength: 0)
                     badge
                 }
             } else {
                 badge
-                if showsLunch { meal }
+                if hasContent { content() }
             }
-        } else if showsLunch {
-            meal
+        } else if hasContent {
+            content()
+        }
+    }
+
+    private var specials: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(day.specials) { special in
+                let activities = special.activities.map(\.decoratedName).joined(separator: "  ")
+                let label = day.showsChildNames ? Text("\(special.name) · \(activities)") : Text(activities)
+                let spokenLabel = day.showsChildNames
+                    ? Text("\(special.name), \(special.activityNames)") : Text(special.activityNames)
+                label
+                    .font(day.showsSpecialsFirst ? .headline : .subheadline)
+                    .foregroundStyle(day.showsSpecialsFirst && !isMuted ? .primary : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(spokenLabel)
+            }
         }
     }
 
@@ -658,8 +685,8 @@ private struct DayRow: View {
                     .accessibilityHidden(true)
             }
             day.lunch.label
-                .font(day.lunch.lunch == nil ? .subheadline : .headline)
-                .foregroundStyle(day.lunch.lunch == nil || isMuted ? .secondary : .primary)
+                .font(day.lunch.lunch == nil || day.showsSpecialsFirst ? .subheadline : .headline)
+                .foregroundStyle(day.lunch.lunch == nil || day.showsSpecialsFirst || isMuted ? .secondary : .primary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -10,6 +10,7 @@ struct DayDetail: View {
     let day: CalendarDay
     let presentationHeight: CGFloat
     private let sectionSpacing: CGFloat = 12
+    private var showsLunch: Bool { day.regularEvents.isEmpty || day.schedule.day != nil || day.lunch.lunch != nil }
 
     private var detents: Set<PresentationDetent> {
         let height = (headerHeight + sectionSpacing + detailsHeight).rounded(.up)
@@ -27,12 +28,18 @@ struct DayDetail: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    if day.regularEvents.isEmpty || day.schedule.day != nil || day.lunch.lunch != nil {
-                        lunchDetails
-                    }
-                    if !day.specials.isEmpty {
-                        Divider()
+                    if day.showsSpecialsFirst {
                         specials
+                        if showsLunch {
+                            Divider()
+                            lunchDetails
+                        }
+                    } else {
+                        if showsLunch { lunchDetails }
+                        if !day.specials.isEmpty {
+                            if showsLunch { Divider() }
+                            specials
+                        }
                     }
                     if !day.regularEvents.isEmpty { schoolEvents }
                 }
@@ -101,7 +108,7 @@ struct DayDetail: View {
         if let lunch = day.lunch.lunch {
             VStack(alignment: .leading, spacing: 10) {
                 Text(lunch.title)
-                    .font(.title2.bold())
+                    .font(day.showsSpecialsFirst ? .headline : .title2.bold())
                     .accessibilityAddTraits(.isHeader)
 
                 if !lunch.sides.isEmpty {
@@ -133,7 +140,7 @@ struct DayDetail: View {
     private var specials: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Specials")
-                .font(.headline)
+                .font(day.showsSpecialsFirst ? .title2.bold() : .headline)
                 .accessibilityAddTraits(.isHeader)
 
             ForEach(day.specials) { special in

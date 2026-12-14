@@ -63,6 +63,21 @@ struct SettingsScreen: View {
                 }
 
                 Section {
+                    Picker("Show First", selection: Binding {
+                        model.settings.dayDisplayPriority
+                    } set: { priority in
+                        update { $0.dayDisplayPriority = priority }
+                    }) {
+                        Text("Lunch").tag(DayDisplayPriority.lunch)
+                        Text("Specials").tag(DayDisplayPriority.specials)
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("day-display-priority")
+                } footer: {
+                    Text("Applies to the calendar and Home Screen widgets.")
+                }
+
+                Section {
                     NavigationLink("School Calendar") { schoolCalendarSettings }
                 }
 

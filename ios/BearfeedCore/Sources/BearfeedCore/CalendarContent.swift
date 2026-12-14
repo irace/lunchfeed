@@ -89,8 +89,13 @@ public struct ChildProfile: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+public enum DayDisplayPriority: String, Codable, Sendable {
+    case lunch, specials
+}
+
 public struct FamilySettings: Codable, Equatable, Sendable {
     public var children: [ChildProfile] = []
+    public var dayDisplayPriority: DayDisplayPriority = .lunch
     public var rolloverEnabled = true
     public var cutoffHour = 15
     public var cutoffMinute = 0
@@ -102,12 +107,14 @@ public struct FamilySettings: Codable, Equatable, Sendable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case children, rolloverEnabled, cutoffHour, cutoffMinute, favoriteMealReminders, schoolCalendarVisibility
+        case children, dayDisplayPriority, rolloverEnabled, cutoffHour, cutoffMinute
+        case favoriteMealReminders, schoolCalendarVisibility
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         children = try values.decode([ChildProfile].self, forKey: .children)
+        dayDisplayPriority = try values.decodeIfPresent(DayDisplayPriority.self, forKey: .dayDisplayPriority) ?? .lunch
         rolloverEnabled = try values.decode(Bool.self, forKey: .rolloverEnabled)
         cutoffHour = try values.decode(Int.self, forKey: .cutoffHour)
         cutoffMinute = try values.decode(Int.self, forKey: .cutoffMinute)
@@ -158,6 +165,7 @@ public struct CalendarDay: Equatable, Sendable {
     public let schedule: ScheduleStatus
     public let specials: [ChildSpecial]
     public let showsChildNames: Bool
+    public let showsSpecialsFirst: Bool
     public let favoriteChildren: [String]
     public let events: [SchoolCalendarEvent]
 
@@ -230,7 +238,9 @@ public struct CalendarContent: Equatable, Sendable {
             settings.children.filter { $0.likes(lunch.title) || $0.likes(lunch.alt) }.map(\.name)
         } ?? []
         return CalendarDay(date: date, lunch: lunchStatus, schedule: scheduleStatus, specials: specials,
-                           showsChildNames: settings.children.count > 1, favoriteChildren: favoriteChildren,
+                           showsChildNames: settings.children.count > 1,
+                           showsSpecialsFirst: settings.dayDisplayPriority == .specials && !specials.isEmpty,
+                           favoriteChildren: favoriteChildren,
                            events: schoolEvents(on: date, settings: settings))
     }
 
