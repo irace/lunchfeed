@@ -23,6 +23,7 @@ struct CalendarScreen: View {
     @State private var listPosition = ScrollPosition(idType: SchoolDate.self)
     @State private var showUnpublishedMonths = false
     @State private var searchText = ""
+    @State private var searchPresented = false
     @FocusState private var searchFocused: Bool
     @State private var sheet: Sheet?
     @State private var presentationHeight: CGFloat = 0
@@ -75,47 +76,26 @@ struct CalendarScreen: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                statusBarTapHandler
-                schoolHeader
-                if let refreshError {
-                    refreshStatus(refreshError)
-                } else if model.refreshing && model.content.menu == nil && model.content.schedule == nil
-                            && model.content.schoolCalendar == nil {
-                    ProgressView("Loading school days…")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal)
-                        .padding(.top, 10)
+            searchableCalendar
+                .navigationTitle("Bearfeed")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Today", action: revealToday)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Settings", systemImage: "gearshape") { sheet = .settings }
+                    }
                 }
-                schoolDays
-            }
-            .opacity(searchQuery.isEmpty ? 1 : 0)
-            .accessibilityHidden(!searchQuery.isEmpty)
-            .allowsHitTesting(searchQuery.isEmpty)
-            .overlay {
-                if !searchQuery.isEmpty { searchResults }
-            }
-            .background(Color(uiColor: .systemGroupedBackground))
-            .safeAreaBar(edge: .bottom, spacing: 0) { searchBar }
-            .navigationTitle("Bearfeed")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Today", action: revealToday)
+                .sheet(item: $sheet) { presented in
+                    switch presented {
+                    case .settings:
+                        SettingsScreen(model: model)
+                    case .day(let date):
+                        DayDetail(day: model.content.day(date, settings: model.settings),
+                                  presentationHeight: presentationHeight)
+                    }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Settings", systemImage: "gearshape") { sheet = .settings }
-                }
-            }
-            .sheet(item: $sheet) { presented in
-                switch presented {
-                case .settings:
-                    SettingsScreen(model: model)
-                case .day(let date):
-                    DayDetail(day: model.content.day(date, settings: model.settings),
-                              presentationHeight: presentationHeight)
-                }
-            }
         }
         .environment(\.timeZone, timeZone)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { presentationHeight = $0 }
@@ -153,6 +133,44 @@ struct CalendarScreen: View {
         }
     }
 
+    @ViewBuilder
+    private var searchableCalendar: some View {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPadOS places its system search field in the navigation bar.
+            calendarContent.safeAreaBar(edge: .bottom, spacing: 0) { tabletSearchBar }
+        } else {
+            calendarContent
+                .toolbar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+                .searchable(text: $searchText, isPresented: $searchPresented, placement: .toolbar,
+                            prompt: "Search lunch, specials, and events")
+                .searchFocused($searchFocused)
+        }
+    }
+
+    private var calendarContent: some View {
+        VStack(spacing: 0) {
+            statusBarTapHandler
+            schoolHeader
+            if let refreshError {
+                refreshStatus(refreshError)
+            } else if model.refreshing && model.content.menu == nil && model.content.schedule == nil
+                        && model.content.schoolCalendar == nil {
+                ProgressView("Loading school days…")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.top, 10)
+            }
+            schoolDays
+        }
+        .opacity(searchQuery.isEmpty ? 1 : 0)
+        .accessibilityHidden(!searchQuery.isEmpty)
+        .allowsHitTesting(searchQuery.isEmpty)
+        .overlay {
+            if !searchQuery.isEmpty { searchResults }
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+    }
+
     private func updateClock() {
         let currentTimeZone = TimeZone.current
         if timeZone != currentTimeZone {
@@ -164,7 +182,8 @@ struct CalendarScreen: View {
     }
 
     private var statusBarTapHandler: some View {
-        StatusBarScrollHandler(enabled: sheet == nil && searchText.isEmpty && !searchFocused, action: revealToday)
+        StatusBarScrollHandler(enabled: sheet == nil && !searchPresented && searchText.isEmpty && !searchFocused,
+                               action: revealToday)
             .frame(height: 0)
             .accessibilityHidden(true)
     }
@@ -284,7 +303,7 @@ struct CalendarScreen: View {
         .refreshable { await model.refresh(force: true) }
     }
 
-    private var searchBar: some View {
+    private var tabletSearchBar: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
@@ -322,12 +341,12 @@ struct CalendarScreen: View {
         }
         .frame(maxWidth: 680)
         .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .background(Color(uiColor: .systemGroupedBackground), ignoresSafeAreaEdges: .bottom)
+        .padding(.vertical, 8)
     }
 
     private func endSearch() {
         searchFocused = false
+        searchPresented = false
         searchText = ""
     }
 

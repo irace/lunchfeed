@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 final class CalendarUITests: XCTestCase {
@@ -11,13 +12,19 @@ final class CalendarUITests: XCTestCase {
 
         let day = app.buttons["school-day-2026-12-14"]
         XCTAssertTrue(day.waitForExistence(timeout: 10))
-        let search = app.textFields["school-search-field"]
+        let usesSystemSearch = UIDevice.current.userInterfaceIdiom == .phone
+        let search = usesSystemSearch ? app.searchFields.firstMatch : app.textFields["school-search-field"]
         XCTAssertTrue(search.isHittable)
         XCTAssertGreaterThan(search.frame.midY, app.frame.maxY - 120)
         let calendar = app.scrollViews["school-calendar"]
         calendar.swipeUp()
         XCTAssertTrue(search.isHittable)
         search.tap()
+        if usesSystemSearch {
+            let keyboard = app.keyboards.firstMatch
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+            XCTAssertGreaterThan(keyboard.frame.minY - search.frame.maxY, 0)
+        }
         search.typeText("soupx")
         let empty = app.descendants(matching: .any)["school-search-empty"]
         XCTAssertTrue(empty.waitForExistence(timeout: 5))
@@ -33,7 +40,7 @@ final class CalendarUITests: XCTestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(result.waitForExistence(timeout: 5))
 
-        app.buttons["Close search"].tap()
+        app.buttons[usesSystemSearch ? "close" : "Close search"].tap()
         XCTAssertTrue(calendar.waitForExistence(timeout: 5))
         XCTAssertTrue(search.isHittable)
     }
