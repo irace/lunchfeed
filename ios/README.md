@@ -56,10 +56,11 @@ is published so it can schedule reminders for the new dates.
 
 Touch and hold the Home Screen, then pick **Edit**, **Add Widget**, and
 **Bearfeed**. With Lunch first, Small shows the date, entrée, and cycle day.
-Medium adds specials and places the cycle day badge over a larger bear. With
-Specials first, both sizes show the children’s schedules and include lunch when
-space allows. When space runs out for specials, the widget shows a count of the
-remaining children. Both sizes show the bear doing one of the displayed day’s
+Medium adds specials and pairs a larger bear with a separate header for the date
+and cycle day. With Specials first, both sizes show the children’s schedules
+and include lunch when space allows. Medium can wrap the lunch title onto two
+lines in this layout. When space runs out for specials, the widget shows a count
+of the remaining children. Both sizes show the bear doing one of the displayed day’s
 specials when a matching illustration is available. The choice varies by date
 when several illustrated specials are scheduled. Tap either widget to open its
 date details.

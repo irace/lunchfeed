@@ -48,12 +48,17 @@ struct SchoolDayProvider: TimelineProvider {
         }
     }
 
-    static func previewEntry(favoriteMeal: Bool = false, priority: DayDisplayPriority = .lunch) -> SchoolDayEntry {
+    static func previewEntry(
+        favoriteMeal: Bool = false,
+        priority: DayDisplayPriority = .lunch,
+        lunchTitle: String = "Grilled Cheese",
+        sampleSpecials: [(String, [SchoolSpecial])] = [("Sam", [.gym, .art]), ("Alex", [.music])]
+    ) -> SchoolDayEntry {
         let timeZone = TimeZone.current
         let date = SchoolDate(.now, in: timeZone)
         let menu = try? LunchMenu.parse(Data("""
             {"school":"Osborn","month":"\(date.monthKey)",
-             "days":{"\(date.id)":{"title":"Grilled Cheese","alt":"","sides":[],"notes":[]}}}
+             "days":{"\(date.id)":{"title":"\(lunchTitle)","alt":"","sides":[],"notes":[]}}}
             """.utf8))
         let schedule = try? DaySchedule.parse(Data("""
             BEGIN:VCALENDAR
@@ -66,12 +71,11 @@ struct SchoolDayProvider: TimelineProvider {
         var settings = FamilySettings()
         settings.dayDisplayPriority = priority
         settings.rolloverEnabled = false
-        let sampleSpecials: [(String, [SchoolSpecial])] = [("Sam", [.gym, .art]), ("Alex", [.music])]
         settings.children = sampleSpecials.map { name, specials in
             var child = ChildProfile()
             child.name = name
             child.specials[3] = specials
-            if favoriteMeal && name == "Sam" { child.favoriteMeals = ["Grilled Cheese"] }
+            if favoriteMeal && name == "Sam" { child.favoriteMeals = [lunchTitle] }
             return child
         }
         let start = date.start(in: timeZone)
@@ -140,6 +144,9 @@ struct SchoolDayWidgetView: View {
                     .foregroundStyle(Color(red: 0.69, green: 0.39, blue: 0.10).opacity(0.22))
                     .accessibilityHidden(true)
                 }
+        } else if family == .systemMedium {
+            LinearGradient(colors: [Color(red: 0.13, green: 0.26, blue: 0.22), .bearForest],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
         } else {
             Color.bearForest
         }
@@ -147,48 +154,94 @@ struct SchoolDayWidgetView: View {
 
     private var mediumLayout: some View {
         GeometryReader { space in
-            let artworkTopInset: CGFloat = 16
-            let bearSize = max(0, min(space.size.width * 0.32, space.size.height - artworkTopInset))
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 5) {
-                    dateHeader.fixedSize(horizontal: false, vertical: true)
-                    if day.showsSpecialsFirst {
-                        prominentSpecials
-                    } else {
-                        lunch.fixedSize(horizontal: false, vertical: true)
-                        if !day.specials.isEmpty { specials }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-
-                ZStack(alignment: .topTrailing) {
-                    mascot
-                        .frame(width: bearSize, height: bearSize)
-                        .padding(.top, artworkTopInset)
+            let mascotWidth = min(space.size.width * 0.32, space.size.height)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    dateHeader
+                    Spacer(minLength: 0)
                     schedule
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: day.schedule.day == nil ? space.size.width * 0.34 : nil,
+                               alignment: .trailing)
                 }
-                .frame(width: bearSize, height: space.size.height, alignment: .trailing)
+                .layoutPriority(1)
+
+                Rectangle()
+                    .fill(textColor.opacity(0.16))
+                    .frame(height: 1)
+                    .accessibilityHidden(true)
+
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        if day.showsSpecialsFirst {
+                            prominentSpecials
+                        } else {
+                            mediumLunch
+                            if !day.specials.isEmpty { specials }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+
+                    mascot
+                        .frame(width: mascotWidth)
+                        .background {
+                            if renderingMode == .fullColor && showsContainerBackground {
+                                RadialGradient(colors: [(usesGoldBackground ? Color.bearForest : .bearGold).opacity(0.16),
+                                                        .clear],
+                                               center: .center, startRadius: 4, endRadius: mascotWidth * 0.4)
+                            }
+                        }
+                }
+                .frame(maxHeight: .infinity)
             }
         }
     }
 
     private var dateHeader: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                entry.content.period.label
-                if isFavorite && !usesGoldBackground {
-                    Image(systemName: "star.fill").accessibilityHidden(true)
+        Group {
+            if family == .systemMedium {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        periodHeading
+                        Circle()
+                            .fill(textColor.opacity(0.45))
+                            .frame(width: 3, height: 3)
+                            .accessibilityHidden(true)
+                        dateText
+                    }
+                    stackedDateHeader
                 }
+            } else {
+                stackedDateHeader
             }
-            Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                .foregroundStyle(textColor.opacity(0.85))
         }
         .font(.caption2.weight(.semibold))
-        .foregroundStyle(headingColor)
         .widgetAccentable()
         .lineLimit(2)
         .minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)
+    }
+
+    private var stackedDateHeader: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            periodHeading
+            dateText
+        }
+    }
+
+    private var periodHeading: some View {
+        HStack(spacing: 4) {
+            entry.content.period.label
+            if isFavorite && !usesGoldBackground {
+                Image(systemName: "star.fill").accessibilityHidden(true)
+            }
+        }
+        .foregroundStyle(headingColor)
+    }
+
+    private var dateText: some View {
+        Text(day.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+            .foregroundStyle(textColor.opacity(0.85))
     }
 
     private var mascot: some View {
@@ -201,11 +254,30 @@ struct SchoolDayWidgetView: View {
 
     private var lunch: some View {
         day.lunch.label
-            .font(day.showsSpecialsFirst ? .caption2 : (family == .systemSmall ? Font.subheadline : .callout).bold())
+            .font(lunchFont)
             .foregroundStyle(textColor.opacity(day.showsSpecialsFirst ? 0.85 : 1))
-            .lineLimit(day.showsSpecialsFirst ? 1 : 3)
+            .lineLimit(day.showsSpecialsFirst ? (family == .systemSmall ? 1 : 2) : 3)
             .minimumScaleFactor(0.82)
             .accessibilityLabel(isFavorite ? Text("Favorite meal, \(day.lunch.label)") : Text("Lunch, \(day.lunch.label)"))
+    }
+
+    private var lunchFont: Font {
+        if day.showsSpecialsFirst {
+            return family == .systemSmall ? .caption2 : .footnote.weight(.medium)
+        }
+        return (family == .systemSmall ? Font.subheadline : .callout).bold()
+    }
+
+    private var mediumLunch: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Label("Lunch", systemImage: "fork.knife")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(headingColor)
+                .widgetAccentable()
+                .accessibilityHidden(true)
+            lunch
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -238,9 +310,13 @@ struct SchoolDayWidgetView: View {
     private var prominentSpecials: some View {
         ViewThatFits(in: .vertical) {
             ForEach((1...min(day.specials.count, 4)).reversed(), id: \.self) { count in
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: family == .systemSmall ? 3 : 8) {
                     specialRows(count: count, gap: 2)
-                    lunch
+                    if family == .systemSmall {
+                        lunch
+                    } else {
+                        mediumLunch
+                    }
                 }
                 specialRows(count: count, gap: 2)
             }
@@ -252,7 +328,7 @@ struct SchoolDayWidgetView: View {
         return VStack(alignment: .leading, spacing: gap) {
             ForEach(day.specials.prefix(count)) { special in
                 special.label(showName: day.showsChildNames)
-                    .font(prominent ? (family == .systemSmall ? Font.footnote : .subheadline).weight(.semibold) : .caption2)
+                    .font(prominent ? (family == .systemSmall ? Font.footnote : .headline).weight(.semibold) : .caption2)
                     .lineLimit(1)
                     .minimumScaleFactor(prominent ? 0.8 : 1)
                     .frame(height: prominent ? nil : specialRowHeight)
@@ -303,4 +379,12 @@ struct SchoolDayWidgetView: View {
     BearfeedWidget()
 } timeline: {
     SchoolDayProvider.previewEntry(priority: .specials)
+}
+
+#Preview("Specials first with a long lunch", as: .systemMedium) {
+    BearfeedWidget()
+} timeline: {
+    SchoolDayProvider.previewEntry(priority: .specials,
+                                   lunchTitle: "Chicken Patty Deluxe On Brioche Roll with Chipotle Mayo",
+                                   sampleSpecials: [("Sam", [.gym])])
 }
